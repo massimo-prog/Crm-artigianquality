@@ -1,0 +1,36 @@
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+import { VitePWA } from 'vite-plugin-pwa';
+
+export default defineConfig({
+  plugins: [
+    react(),
+    VitePWA({
+      registerType: 'autoUpdate',
+      includeAssets: ['apple-touch-icon.png', 'favicon.svg'],
+      manifest: {
+        name: 'Rete commerciale Artigianquality',
+        short_name: 'Artigianquality',
+        description: 'CRM della rete commerciale Artigianquality',
+        lang: 'it',
+        start_url: '/',
+        display: 'standalone',
+        background_color: '#f6f6f3',
+        theme_color: '#1f6f5c',
+        icons: [
+          { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
+          { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
+      },
+      workbox: {
+        // I dati arrivano sempre da Supabase: in cache solo i file dell'app.
+        navigateFallback: '/index.html',
+        runtimeCaching: [],
+      },
+    }),
+  ],
+  test: {
+    environment: 'node',
+  },
+});

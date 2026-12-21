@@ -1,0 +1,41 @@
+/* Stile ripreso dal prototipo crm-prototipo.html: stessi colori, schede e card, tema scuro automatico. */
+:root{--bg:#f6f6f3;--card:#fff;--tx:#1d1d1b;--mut:#6b6b66;--bd:#e2e2dc;--ac:#1f6f5c;--acbg:#e3f1ed;--er:#b3261e;--erbg:#fbe9e7;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171716;--card:#222221;--tx:#efefea;--mut:#9a9a93;--bd:#35352f;--ac:#5cc4a8;--acbg:#1f3a33;--er:#f2b8b5;--erbg:#4a2421}}
+:root[data-theme="dark"]{--bg:#171716;--card:#222221;--tx:#efefea;--mut:#9a9a93;--bd:#35352f;--ac:#5cc4a8;--acbg:#1f3a33;--er:#f2b8b5;--erbg:#4a2421}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif}
+.w{max-width:720px;margin:0 auto;padding:14px}
+h1{font-size:19px;margin:4px 0 12px}
+nav{display:flex;gap:6px;margin-bottom:12px;overflow-x:auto}
+nav button{flex:1 0 auto;padding:9px 11px;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;font:inherit;font-size:13px;font-weight:600}
+nav button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.c{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:10px}
+input,select,textarea{width:100%;padding:9px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit;margin-bottom:8px}
+.r{display:flex;gap:8px}.r>*{flex:1}
+.b{padding:10px;border:0;border-radius:8px;background:var(--ac);color:#fff;font:inherit;font-weight:600;width:100%}
+.m{color:var(--mut);font-size:13px}
+.msg{padding:8px 10px;border-radius:8px;margin:8px 0;font-size:13px}
+.ok{background:var(--acbg)}.er{background:var(--erbg);color:var(--er)}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.chip{background:var(--acbg);border-radius:6px;padding:3px 7px;font-size:12px;border:0;color:var(--tx)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tot{font-weight:700;font-size:17px}
+.tag{font-size:12px;color:var(--er)}
+.sc{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:7px 6px;border-bottom:1px solid var(--bd);text-align:right;white-space:nowrap}
+td:first-child,th:first-child{text-align:left}
+
+/* Aggiunte per l'app con dati condivisi */
+button{cursor:pointer}
+button:disabled{opacity:.55;cursor:default}
+.b.sec{background:var(--acbg);color:var(--tx)}
+.b.auto{width:auto;flex:0 0 auto}
+label.m{display:block;margin-bottom:2px}
+summary{cursor:pointer}
+details>summary{margin-bottom:4px}
+.chip.off{background:var(--erbg);color:var(--er)}
+.center{min-height:70vh;display:flex;flex-direction:column;justify-content:center}
+.qr{display:block;margin:8px auto;width:180px;height:180px;background:#fff;border-radius:8px;padding:6px}
+code{font-size:12px;word-break:break-all}

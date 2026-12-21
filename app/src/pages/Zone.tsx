@@ -1,0 +1,151 @@
+import { useCallback, useEffect, useState } from 'react';
+import { sb } from '../lib/supabase';
+import { testoErrore } from '../lib/errori';
+import { Msg } from '../lib/Msg';
+import { espandiCap, MAX_CAP } from '../lib/cap';
+import { dataOra } from '../lib/formato';
+import type { Messaggio, Profilo, ZonaCap, ZonaStorico } from '../lib/tipi';
+
+/** Scheda amministratore: assegnazione dei CAP in esclusiva. */
+export function Zone() {
+  const [agenti, setAgenti] = useState<Profilo[]>([]);
+  const [zone, setZone] = useState<ZonaCap[]>([]);
+  const [msg, setMsg] = useState<Messaggio | null>(null);
+  const [sel, setSel] = useState('');
+  const [testo, setTesto] = useState('');
+  const [attesa, setAttesa] = useState(false);
+
+  const carica = useCallback(async () => {
+    const [p, z] = await Promise.all([
+      sb().from('profili').select('*').eq('ruolo', 'agente').order('nome'),
+      sb().from('zone_cap').select('cap, agente_id, assegnato_il').order('cap'),
+    ]);
+    const err = p.error ?? z.error;
+    if (err) return setMsg({ e: true, t: testoErrore(err) });
+    setAgenti(p.data as Profilo[]);
+    setZone(z.data as ZonaCap[]);
+  }, []);
+
+  useEffect(() => {
+    carica();
+  }, [carica]);
+
+  const attivi = agenti.filter((a) => a.attivo);
+  const agente = sel && attivi.some((a) => a.id === sel) ? sel : attivi[0]?.id ?? '';
+  const nome = (id: string) => agenti.find((a) => a.id === id)?.nome ?? '—';
+  const anteprima = espandiCap(testo);
+
+  async function esegui(fn: string, args: Record<string, unknown>, ok: (n: number) => string) {
+    setAttesa(true);
+    const { data, error } = await sb().rpc(fn, args);
+    setAttesa(false);
+    if (error) return setMsg({ e: true, t: testoErrore(error) });
+    setMsg({ t: ok(data as number) });
+    setTesto('');
+    carica();
+  }
+
+  const assegna = () =>
+    esegui('assegna_cap', { p_agente: agente, p_cap: testo }, (n) => `${n} CAP assegnati a ${nome(agente)}.`);
+  const sposta = () =>
+    esegui('sposta_cap', { p_cap: testo, p_nuovo_agente: agente }, (n) => `${n} CAP spostati a ${nome(agente)}.`);
+  const libera = (cap: string, chi: string) => {
+    if (!window.confirm(`Liberare il CAP ${cap} di ${chi}? Diventerà zona scoperta.`)) return;
+    esegui('libera_cap', { p_cap: cap }, () => `CAP ${cap} liberato: ora è zona scoperta.`);
+  };
+
+  return (
+    <>
+      <div className="c">
+        <select value={agente} onChange={(e) => setSel(e.target.value)}>
+          {attivi.length === 0 && <option value="">Nessun agente attivo</option>}
+          {attivi.map((a) => <option key={a.id} value={a.id}>{a.nome}</option>)}
+        </select>
+        <input placeholder="CAP o intervalli: 20121-20125, 20131" inputMode="numeric" value={testo} onChange={(e) => setTesto(e.target.value)} />
+        {testo.trim() && (
+          <div className={anteprima.errati.length || anteprima.caps.length > MAX_CAP ? 'tag' : 'm'} style={{ marginBottom: 8 }}>
+            {anteprima.errati.length
+              ? `Formato non valido: ${anteprima.errati.slice(0, 3).join(', ')}`
+              : anteprima.caps.length > MAX_CAP
+                ? `Al massimo ${MAX_CAP} CAP per operazione (ne hai indicati ${anteprima.caps.length}).`
+                : `${anteprima.caps.length} CAP`}
+          </div>
+        )}
+        <button className="b" disabled={attesa || !agente || !testo.trim()} onClick={assegna}>Assegna CAP in esclusiva</button>
+        <button className="b sec" style={{ marginTop: 8 }} disabled={attesa || !agente || !testo.trim()} onClick={sposta}>
+          Sposta a questo agente CAP già assegnati
+        </button>
+        <p className="m" style={{ margin: '8px 0 0' }}>
+          Un CAP appartiene a un solo agente: se è già occupato l’assegnazione viene rifiutata e non cambia nulla.
+          Per passarlo a un altro agente usa “Sposta”.
+        </p>
+      </div>
+      <Msg m={msg} />
+      {agenti.map((a) => {
+        const ks = zone.filter((z) => z.agente_id === a.id);
+        return (
+          <div className="c" key={a.id}>
+            <div className="row">
+              <b>{a.nome}</b>
+              <span className="m">{ks.length} CAP{a.attivo ? '' : ' · disattivato'}</span>
+            </div>
+            <div className="chips">
+              {ks.length ? (
+                ks.map((z) => (
+                  <button className="chip" key={z.cap} title="Libera CAP" onClick={() => libera(z.cap, a.nome)}>{z.cap} ✕</button>
+                ))
+              ) : (
+                <span className="m">Nessuna zona</span>
+              )}
+            </div>
+          </div>
+        );
+      })}
+      <StoricoCap nome={nome} />
+    </>
+  );
+}
+
+function StoricoCap({ nome }: { nome: (id: string) => string }) {
+  const [cap, setCap] = useState('');
+  const [righe, setRighe] = useState<ZonaStorico[] | null>(null);
+  const [err, setErr] = useState<Messaggio | null>(null);
+
+  async function cerca() {
+    if (!/^\d{5}$/.test(cap.trim())) return setErr({ e: true, t: 'Indica un CAP di 5 cifre.' });
+    setErr(null);
+    const { data, error } = await sb().from('zone_storico').select('*').eq('cap', cap.trim()).order('dal', { ascending: false });
+    if (error) return setErr({ e: true, t: testoErrore(error) });
+    setRighe(data as ZonaStorico[]);
+  }
+
+  return (
+    <details className="c">
+      <summary><b>Storico di un CAP</b></summary>
+      <div className="r">
+        <input placeholder="CAP" inputMode="numeric" maxLength={5} value={cap} onChange={(e) => setCap(e.target.value)} style={{ margin: 0 }} />
+        <button className="b auto" onClick={cerca}>Cerca</button>
+      </div>
+      <Msg m={err} />
+      {righe && (righe.length === 0 ? (
+        <p className="m">Questo CAP non è mai stato assegnato.</p>
+      ) : (
+        <div className="sc" style={{ marginTop: 8 }}>
+          <table>
+            <thead><tr><th>Agente</th><th>Dal</th><th>Al</th><th>Assegnato da</th></tr></thead>
+            <tbody>
+              {righe.map((r) => (
+                <tr key={r.id}>
+                  <td>{nome(r.agente_id)}</td>
+                  <td>{dataOra(r.dal)}</td>
+                  <td>{r.al ? dataOra(r.al) : 'in corso'}</td>
+                  <td>{r.assegnato_da ? nome(r.assegnato_da) === '—' ? 'Amministratore' : nome(r.assegnato_da) : '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ))}
+    </details>
+  );
+}

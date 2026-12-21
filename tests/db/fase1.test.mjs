@@ -226,6 +226,18 @@ describe('Ruoli, sub-agenti e aliquote', () => {
     assert.equal(Number(r.provvigione_diretta), 10);
   });
 
+  test("un'aliquota non si retrodata e quella già in vigore non si modifica", async () => {
+    await assert.rejects(
+      t.come(admin, `insert into aliquote (agente_id, provvigione_diretta, valida_dal) values ($1, 12, current_date - 10)`, [verdi]),
+      /nel passato/,
+    );
+    await t.sql(`insert into aliquote (agente_id, provvigione_diretta, valida_dal) values ($1, 8, current_date - 100)`, [verdi]);
+    await assert.rejects(
+      t.come(admin, `update aliquote set provvigione_diretta = 9 where agente_id = $1 and valida_dal < current_date`, [verdi]),
+      /già in vigore/,
+    );
+  });
+
   test('un solo livello: un sub-agente non può avere a sua volta sub-agenti', async () => {
     await assert.rejects(
       t.come(admin, 'update profili set capo_agente_id = $2 where id = $1', [verdi, bianchi]),

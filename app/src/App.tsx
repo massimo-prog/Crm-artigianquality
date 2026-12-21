@@ -1,0 +1,124 @@
+import { useCallback, useEffect, useState } from 'react';
+import type { Session } from '@supabase/supabase-js';
+import { supabase } from './lib/supabase';
+import type { Config, Profilo } from './lib/tipi';
+import { Login } from './pages/Login';
+import { Mfa } from './pages/Mfa';
+import { Agenti } from './pages/Agenti';
+import { Zone } from './pages/Zone';
+import { LeMieZone } from './pages/LeMieZone';
+import { Account } from './pages/Account';
+
+type Stato =
+  | { k: 'caricamento' }
+  | { k: 'fuori' }
+  | { k: 'senza-profilo' }
+  | { k: 'disattivato' }
+  | { k: 'mfa'; profilo: Profilo }
+  | { k: 'dentro'; profilo: Profilo; config: Config | null };
+
+export function App() {
+  const [session, setSession] = useState<Session | null>(null);
+  const [stato, setStato] = useState<Stato>({ k: 'caricamento' });
+  const [tab, setTab] = useState<string>('');
+
+  const carica = useCallback(async (s: Session | null) => {
+    if (!supabase) return;
+    if (!s) return setStato({ k: 'fuori' });
+    const { data: profilo } = await supabase.from('profili').select('*').eq('id', s.user.id).maybeSingle<Profilo>();
+    if (!profilo) return setStato({ k: 'senza-profilo' });
+    if (!profilo.attivo) return setStato({ k: 'disattivato' });
+    const { data: config } = await supabase.from('config').select('*').maybeSingle<Config>();
+    if (profilo.ruolo === 'amministratore' && (config?.mfa_amministratore ?? true)) {
+      const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+      if (aal?.currentLevel !== 'aal2') return setStato({ k: 'mfa', profilo });
+    }
+    setStato({ k: 'dentro', profilo, config: config ?? null });
+  }, []);
+
+  useEffect(() => {
+    if (!supabase) return;
+    supabase.auth.getSession().then(({ data }) => {
+      setSession(data.session);
+      carica(data.session);
+    });
+    const { data: sub } = supabase.auth.onAuthStateChange((evento, s) => {
+      setSession(s);
+      if (evento === 'SIGNED_IN' || evento === 'SIGNED_OUT' || evento === 'MFA_CHALLENGE_VERIFIED') {
+        // Fuori dal callback, come consigliato da Supabase.
+        setTimeout(() => carica(s), 0);
+      }
+    });
+    return () => sub.subscription.unsubscribe();
+  }, [carica]);
+
+  if (!supabase) {
+    return (
+      <Guscio>
+        <div className="c">
+          <b>App da configurare</b>
+          <p className="m">
+            Mancano l'indirizzo e la chiave pubblica del progetto Supabase (VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY).
+            Le istruzioni sono in docs/SETUP.md.
+          </p>
+        </div>
+      </Guscio>
+    );
+  }
+
+  const esci = () => supabase!.auth.signOut();
+
+  switch (stato.k) {
+    case 'caricamento':
+      return <Guscio><p className="m">Caricamento…</p></Guscio>;
+    case 'fuori':
+      return <Guscio><Login /></Guscio>;
+    case 'senza-profilo':
+    case 'disattivato':
+      return (
+        <Guscio>
+          <div className="c">
+            <b>{stato.k === 'disattivato' ? 'Account disattivato' : 'Account non ancora abilitato'}</b>
+            <p className="m">
+              {stato.k === 'disattivato'
+                ? 'Il tuo accesso è stato sospeso. Contatta l’amministratore.'
+                : 'Il tuo utente esiste ma non ha ancora un profilo nel CRM. Contatta l’amministratore.'}
+            </p>
+            <button className="b sec" onClick={esci}>Esci</button>
+          </div>
+        </Guscio>
+      );
+    case 'mfa':
+      return <Guscio><Mfa onFatto={() => carica(session)} onEsci={esci} /></Guscio>;
+    case 'dentro': {
+      const { profilo } = stato;
+      const admin = profilo.ruolo === 'amministratore';
+      const T: [string, string][] = admin
+        ? [['agenti', 'Agenti'], ['zone', 'Zone'], ['account', 'Impostazioni']]
+        : [['miezone', 'Le mie zone'], ['account', 'Profilo']];
+      const corrente = T.some((t) => t[0] === tab) ? tab : T[0][0];
+      return (
+        <Guscio>
+          <nav>
+            {T.map(([k, n]) => (
+              <button key={k} className={corrente === k ? 'on' : ''} onClick={() => setTab(k)}>{n}</button>
+            ))}
+          </nav>
+          {corrente === 'agenti' && <Agenti />}
+          {corrente === 'zone' && <Zone />}
+          {corrente === 'miezone' && <LeMieZone profilo={profilo} />}
+          {corrente === 'account' && <Account profilo={profilo} onEsci={esci} onConfig={() => carica(session)} />}
+        </Guscio>
+      );
+    }
+  }
+}
+
+function Guscio({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="w">
+      <h1>Rete commerciale</h1>
+      {children}
+    </div>
+  );
+}

@@ -217,6 +217,33 @@ create trigger profili_aliquota_iniziale
   after insert on public.profili
   for each row execute function public.tg_profili_aliquota_iniziale();
 
+-- Le aliquote già in vigore non cambiano: si aggiunge una nuova riga con data
+-- da oggi in poi. Dall'editor SQL (nessun utente collegato) si possono
+-- caricare anche date passate, ad esempio per importare lo storico iniziale.
+create or replace function public.tg_aliquote_no_passato()
+returns trigger
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  v_oggi date := (now() at time zone 'Europe/Rome')::date;
+begin
+  if auth.uid() is null then
+    return coalesce(new, old);
+  end if;
+  if tg_op in ('UPDATE', 'DELETE') and old.valida_dal < v_oggi then
+    raise exception 'Un''aliquota già in vigore non si modifica: aggiungine una nuova valida da oggi in poi.' using errcode = '42501';
+  end if;
+  if tg_op in ('INSERT', 'UPDATE') and new.valida_dal < v_oggi then
+    raise exception 'La data di validità non può essere nel passato: i calcoli già fatti non cambiano.' using errcode = '22023';
+  end if;
+  return coalesce(new, old);
+end
+$$;
+
+create trigger aliquote_no_passato
+  before insert or update or delete on public.aliquote
+  for each row execute function public.tg_aliquote_no_passato();
+
 -- ---------------------------------------------------------------------
 -- Trigger: zone CAP
 -- ---------------------------------------------------------------------
