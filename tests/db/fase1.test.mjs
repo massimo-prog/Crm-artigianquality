@@ -27,51 +27,75 @@ const capDi = async (agente) =>
 
 describe('Zone CAP senza esclusiva', () => {
   test("l'amministratore assegna CAP singoli e intervalli", async () => {
-    const { rows } = await t.come(admin, 'select assegna_cap($1, $2) as n', [rossi, '20121-20125, 20131']);
+    const { rows } = await t.come(admin, 'select assegna_cap($1, $2) as n', [rossi, '40011-40015, 40033']);
     assert.equal(rows[0].n, 6);
-    assert.deepEqual(await capDi(rossi), ['20121', '20122', '20123', '20124', '20125', '20131']);
+    assert.deepEqual(await capDi(rossi), ['40011', '40012', '40013', '40014', '40015', '40033']);
   });
 
   test('due agenti possono avere lo stesso CAP', async () => {
-    const { rows } = await t.come(admin, 'select assegna_cap($1, $2) as n', [verdi, '20125-20127']);
+    const { rows } = await t.come(admin, 'select assegna_cap($1, $2) as n', [verdi, '40015-40017']);
     assert.equal(rows[0].n, 3);
-    assert.deepEqual(await capDi(verdi), ['20125', '20126', '20127']);
+    assert.deepEqual(await capDi(verdi), ['40015', '40016', '40017']);
     assert.equal((await capDi(rossi)).length, 6, 'Rossi conserva i suoi CAP');
   });
 
   test('lo stesso agente non ha due volte lo stesso CAP', async () => {
-    const { rows } = await t.come(admin, 'select assegna_cap($1, $2) as n', [rossi, '20121-20122']);
+    const { rows } = await t.come(admin, 'select assegna_cap($1, $2) as n', [rossi, '40011-40012']);
     assert.equal(rows[0].n, 0, 'i CAP già suoi vengono saltati');
     await assert.rejects(
-      t.sql('insert into zone_cap (cap, agente_id) values ($1, $2)', ['20121', rossi]),
+      t.sql('insert into zone_cap (cap, agente_id) values ($1, $2)', ['40011', rossi]),
       (e) => e.code === '23505',
     );
   });
 
   test('togliere un CAP a un agente non lo toglie agli altri e scrive lo storico', async () => {
-    const { rows } = await t.come(admin, 'select libera_cap($1, $2) as n', ['20125', verdi]);
+    const { rows } = await t.come(admin, 'select libera_cap($1, $2) as n', ['40015', verdi]);
     assert.equal(rows[0].n, 1);
-    assert.ok(!(await capDi(verdi)).includes('20125'));
-    assert.ok((await capDi(rossi)).includes('20125'));
-    const st = (await t.sql(`select al from zone_storico where cap = '20125' and agente_id = $1`, [verdi])).rows;
+    assert.ok(!(await capDi(verdi)).includes('40015'));
+    assert.ok((await capDi(rossi)).includes('40015'));
+    const st = (await t.sql(`select al from zone_storico where cap = '40015' and agente_id = $1`, [verdi])).rows;
     assert.equal(st.length, 1);
-    assert.ok(st[0].al, 'il periodo di Verdi su 20125 è chiuso');
+    assert.ok(st[0].al, 'il periodo di Verdi su 40015 è chiuso');
   });
 
   test('liberare un CAP senza indicare l\'agente lo rende zona scoperta', async () => {
-    await t.come(admin, 'select assegna_cap($1, $2)', [verdi, '20131']);
-    const { rows } = await t.come(admin, 'select libera_cap($1) as n', ['20131']);
+    await t.come(admin, 'select assegna_cap($1, $2)', [verdi, '40033']);
+    const { rows } = await t.come(admin, 'select libera_cap($1) as n', ['40033']);
     assert.equal(rows[0].n, 2);
-    assert.equal((await t.sql(`select count(*)::int as n from zone_cap where cap = '20131'`)).rows[0].n, 0);
-    const aperti = await t.sql(`select count(*)::int as n from zone_storico where cap = '20131' and al is null`);
+    assert.equal((await t.sql(`select count(*)::int as n from zone_cap where cap = '40033'`)).rows[0].n, 0);
+    const aperti = await t.sql(`select count(*)::int as n from zone_storico where cap = '40033' and al is null`);
     assert.equal(aperti.rows[0].n, 0);
   });
 
   test('una zona non si modifica: si toglie e si riassegna', async () => {
     await assert.rejects(
-      t.come(admin, `update zone_cap set agente_id = $1 where cap = '20121' and agente_id = $2`, [verdi, rossi]),
+      t.come(admin, `update zone_cap set agente_id = $1 where cap = '40011' and agente_id = $2`, [verdi, rossi]),
       /non si modifica/,
     );
+  });
+
+  test('per le città con più CAP si assegna il CAP generico, non i singoli', async () => {
+    await assert.rejects(
+      t.come(admin, 'select assegna_cap($1, $2)', [verdi, '40125']),
+      (e) => /CAP generico/.test(e.message) && /40100 Bologna/.test(e.message),
+    );
+    await assert.rejects(
+      t.sql('insert into zone_cap (cap, agente_id) values ($1, $2)', ['20121', verdi]),
+      /20121 è di Milano.*20100/,
+    );
+    const { rows } = await t.come(admin, 'select assegna_cap($1, $2) as n', [verdi, '40100']);
+    assert.equal(rows[0].n, 1);
+  });
+
+  test('un indirizzo con CAP di via trova gli agenti della città', async () => {
+    await t.come(admin, 'select assegna_cap($1, $2)', [rossi, '40100']);
+    const tutti = (await t.come(admin, 'select agenti_del_cap($1) as a', ['40137'])).rows.map((r) => r.a).sort();
+    assert.deepEqual(tutti, [rossi, verdi].sort());
+    // Un comune con un solo CAP resta com'è.
+    assert.deepEqual((await t.come(admin, 'select agenti_del_cap($1) as a', ['40011'])).rows.map((r) => r.a), [rossi]);
+    // L'agente vede solo sé stesso anche qui.
+    assert.deepEqual((await t.come(verdi, 'select agenti_del_cap($1) as a', ['40137'])).rows.map((r) => r.a), [verdi]);
+    await t.come(admin, 'select libera_cap($1)', ['40100']);
   });
 
   test('più di 500 CAP in una volta sola è rifiutato', async () => {
@@ -87,19 +111,19 @@ describe('Zone CAP senza esclusiva', () => {
   });
 
   test("un agente non può assegnarsi CAP né toglierli ad altri", async () => {
-    await assert.rejects(t.come(verdi, 'select assegna_cap($1, $2)', [verdi, '40121']), (e) => e.code === '42501');
+    await assert.rejects(t.come(verdi, 'select assegna_cap($1, $2)', [verdi, '42010']), (e) => e.code === '42501');
     await assert.rejects(
-      t.come(verdi, 'insert into zone_cap (cap, agente_id) values ($1, $2)', ['40121', verdi]),
+      t.come(verdi, 'insert into zone_cap (cap, agente_id) values ($1, $2)', ['42010', verdi]),
       (e) => e.code === '42501',
     );
-    await t.come(verdi, `delete from zone_cap where cap = '20121'`);
-    await t.come(verdi, `update zone_cap set agente_id = $1 where cap = '20121'`, [verdi]);
-    assert.equal((await t.sql(`select agente_id from zone_cap where cap = '20121'`)).rows[0].agente_id, rossi);
+    await t.come(verdi, `delete from zone_cap where cap = '40011'`);
+    await t.come(verdi, `update zone_cap set agente_id = $1 where cap = '40011'`, [verdi]);
+    assert.equal((await t.sql(`select agente_id from zone_cap where cap = '40011'`)).rows[0].agente_id, rossi);
   });
 
   test("senza verifica in due passaggi l'amministratore non ha i poteri", async () => {
     await assert.rejects(
-      t.come(admin, 'select assegna_cap($1, $2)', [verdi, '40121'], { aal: 'aal1' }),
+      t.come(admin, 'select assegna_cap($1, $2)', [verdi, '42010'], { aal: 'aal1' }),
       (e) => e.code === '42501',
     );
     const { rows } = await t.come(admin, 'select is_admin() as a', [], { aal: 'aal1' });
@@ -109,20 +133,20 @@ describe('Zone CAP senza esclusiva', () => {
 
 describe('Criterio 2: un agente non legge i dati di un altro', () => {
   before(async () => {
-    await t.come(admin, 'select libera_cap($1, $2)', ['20126-20127', verdi]);
-    await t.come(admin, 'select assegna_cap($1, $2)', [verdi, '10121-10123, 20121']);
-    await t.come(admin, 'select assegna_cap($1, $2)', [bianchi, '40121']);
+    await t.come(admin, 'select libera_cap($1, $2)', ['40016-40017', verdi]);
+    await t.come(admin, 'select assegna_cap($1, $2)', [verdi, '41010-41012, 40011']);
+    await t.come(admin, 'select assegna_cap($1, $2)', [bianchi, '42010']);
   });
 
   test('zone: ogni agente vede solo i propri CAP', async () => {
     const r = (await t.come(verdi, 'select cap, agente_id from zone_cap')).rows;
-    assert.deepEqual(r.map((x) => x.cap).sort(), ['10121', '10122', '10123', '20121']);
+    assert.deepEqual(r.map((x) => x.cap).sort(), ['40011', '41010', '41011', '41012']);
     assert.ok(r.every((x) => x.agente_id === verdi));
 
     const altrui = await t.come(verdi, 'select * from zone_cap where agente_id = $1', [rossi]);
     assert.equal(altrui.rowCount, 0, 'nessuna riga restituita');
-    // Anche su un CAP condiviso (20121) Verdi non vede che lo ha anche Rossi.
-    const cond = await t.come(verdi, `select agente_id from zone_cap where cap = '20121'`);
+    // Anche su un CAP condiviso (40011) Verdi non vede che lo ha anche Rossi.
+    const cond = await t.come(verdi, `select agente_id from zone_cap where cap = '40011'`);
     assert.deepEqual(cond.rows.map((x) => x.agente_id), [verdi]);
   });
 
@@ -170,7 +194,7 @@ describe('Criterio 2: un agente non legge i dati di un altro', () => {
 
   test('un agente disattivato non vede più le sue zone', async () => {
     const ex = await t.creaUtente({ nome: 'Ex Agente' });
-    await t.come(admin, 'select assegna_cap($1, $2)', [ex, '50121']);
+    await t.come(admin, 'select assegna_cap($1, $2)', [ex, '43010']);
     assert.equal((await t.come(ex, 'select * from zone_cap')).rowCount, 1);
     await t.come(admin, 'update profili set attivo = false where id = $1', [ex]);
     assert.equal((await t.come(ex, 'select * from zone_cap')).rowCount, 0);
@@ -244,14 +268,14 @@ describe('Ruoli, sub-agenti e aliquote', () => {
   });
 
   test('i CAP si assegnano solo ad agenti attivi', async () => {
-    await assert.rejects(t.come(admin, 'select assegna_cap($1, $2)', [admin, '60121']), /solo agli agenti/);
+    await assert.rejects(t.come(admin, 'select assegna_cap($1, $2)', [admin, '44010']), /solo agli agenti/);
   });
 });
 
 describe('Storico delle modifiche (audit_log)', () => {
   test('ogni assegnazione di CAP lascia una traccia con autore', async () => {
     const r = (
-      await t.sql(`select utente_id, azione from audit_log where tabella = 'zone_cap' and record_id = '20121' order by id`)
+      await t.sql(`select utente_id, azione from audit_log where tabella = 'zone_cap' and record_id = '40011' order by id`)
     ).rows;
     assert.equal(r[0].azione, 'INSERT');
     assert.equal(r[0].utente_id, admin);

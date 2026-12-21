@@ -90,6 +90,54 @@ create table public.cap_localita (
 );
 comment on table public.cap_localita is 'Elenco CAP, comune, provincia (solo per i nomi dei luoghi; l''unità di zona resta il CAP).';
 
+-- Città con più CAP: la zona si assegna con il CAP generico della città
+-- (es. 40100 Bologna), che copre tutti i CAP con le stesse prime tre cifre
+-- (40121, 40122, …). I singoli CAP di queste città non si assegnano.
+create table public.cap_generici (
+  cap        char(5) primary key check (cap ~ '^[0-9]{3}00$'),
+  comune     text not null,
+  provincia  char(2) not null
+);
+comment on table public.cap_generici is 'CAP generici delle città con più CAP. Modificabile dall''amministratore.';
+insert into public.cap_generici (cap, comune, provincia) values
+  ('00100', 'Roma', 'RM'),
+  ('06100', 'Perugia', 'PG'),
+  ('09100', 'Cagliari', 'CA'),
+  ('10100', 'Torino', 'TO'),
+  ('16100', 'Genova', 'GE'),
+  ('20100', 'Milano', 'MI'),
+  ('24100', 'Bergamo', 'BG'),
+  ('25100', 'Brescia', 'BS'),
+  ('29100', 'Piacenza', 'PC'),
+  ('30100', 'Venezia', 'VE'),
+  ('34100', 'Trieste', 'TS'),
+  ('35100', 'Padova', 'PD'),
+  ('37100', 'Verona', 'VR'),
+  ('38100', 'Trento', 'TN'),
+  ('40100', 'Bologna', 'BO'),
+  ('41100', 'Modena', 'MO'),
+  ('42100', 'Reggio Emilia', 'RE'),
+  ('43100', 'Parma', 'PR'),
+  ('44100', 'Ferrara', 'FE'),
+  ('47100', 'Forlì', 'FC'),
+  ('47900', 'Rimini', 'RN'),
+  ('48100', 'Ravenna', 'RA'),
+  ('50100', 'Firenze', 'FI'),
+  ('56100', 'Pisa', 'PI'),
+  ('57100', 'Livorno', 'LI'),
+  ('60100', 'Ancona', 'AN'),
+  ('61100', 'Pesaro', 'PU'),
+  ('65100', 'Pescara', 'PE'),
+  ('70100', 'Bari', 'BA'),
+  ('71100', 'Foggia', 'FG'),
+  ('74100', 'Taranto', 'TA'),
+  ('80100', 'Napoli', 'NA'),
+  ('84100', 'Salerno', 'SA'),
+  ('89100', 'Reggio Calabria', 'RC'),
+  ('90100', 'Palermo', 'PA'),
+  ('95100', 'Catania', 'CT'),
+  ('98100', 'Messina', 'ME');
+
 create table public.audit_log (
   id         bigint generated always as identity primary key,
   utente_id  uuid,
@@ -143,6 +191,18 @@ as $$
   select s.id
   from public.profili s
   where s.capo_agente_id = public.uid_attivo()
+$$;
+
+-- Il CAP che identifica la zona: per le città con più CAP è il CAP generico
+-- (40121 -> 40100), per gli altri comuni è il CAP stesso.
+create or replace function public.cap_zona(p_cap text)
+returns char(5)
+language sql stable security definer set search_path = ''
+as $$
+  select coalesce(
+    (select g.cap from public.cap_generici g where g.cap = left(p_cap, 3) || '00'),
+    p_cap
+  )::char(5)
 $$;
 
 -- ---------------------------------------------------------------------
@@ -267,6 +327,12 @@ begin
     select 1 from public.zone_cap z where z.cap = new.cap and z.agente_id = new.agente_id
   ) then
     raise exception 'Il CAP % è già assegnato a questo agente.', new.cap using errcode = '23505';
+  end if;
+
+  if tg_op = 'INSERT' and public.cap_zona(new.cap) <> new.cap then
+    raise exception 'Il CAP % è di %: assegna il CAP generico % (tutta la città).',
+      new.cap, (select g.comune from public.cap_generici g where g.cap = public.cap_zona(new.cap)), public.cap_zona(new.cap)
+      using errcode = '22023';
   end if;
 
   select * into v_ag from public.profili where id = new.agente_id;
@@ -445,8 +511,16 @@ language plpgsql security invoker set search_path = ''
 as $$
 declare
   v_n int;
+  v_citta text;
 begin
   perform public._richiedi_admin();
+  select string_agg(distinct g.cap || ' ' || g.comune, ', ') into v_citta
+  from unnest(public.espandi_cap(p_cap)) c
+  join public.cap_generici g on g.cap = public.cap_zona(c) and g.cap <> c;
+  if v_citta is not null then
+    raise exception 'Per le città con più CAP si assegna solo il CAP generico: usa %. Nessuna modifica applicata.', v_citta
+      using errcode = '22023';
+  end if;
   insert into public.zone_cap (cap, agente_id)
   select c, p_agente from unnest(public.espandi_cap(p_cap)) c
   where not exists (select 1 from public.zone_cap z where z.cap = c and z.agente_id = p_agente);
@@ -470,6 +544,15 @@ begin
   get diagnostics v_n = row_count;
   return v_n;
 end
+$$;
+
+-- Gli agenti che coprono un CAP qualsiasi (anche un CAP di via di una città:
+-- 40121 cerca la zona 40100). Rispetta i permessi: l'agente vede solo sé stesso.
+create or replace function public.agenti_del_cap(p_cap text)
+returns setof uuid
+language sql stable security invoker set search_path = ''
+as $$
+  select z.agente_id from public.zone_cap z where z.cap = public.cap_zona(p_cap)
 $$;
 
 -- Crea il primo amministratore. Si usa una sola volta dall'editor SQL di
@@ -514,6 +597,7 @@ alter table public.aliquote      enable row level security;
 alter table public.zone_cap      enable row level security;
 alter table public.zone_storico  enable row level security;
 alter table public.cap_localita  enable row level security;
+alter table public.cap_generici  enable row level security;
 alter table public.audit_log     enable row level security;
 
 -- config: la leggono gli utenti attivi, la modifica solo l'amministratore.
@@ -566,6 +650,11 @@ create policy cap_localita_lettura on public.cap_localita for select to authenti
 create policy cap_localita_scrittura on public.cap_localita for all to authenticated
   using (public.is_admin()) with check (public.is_admin());
 
+create policy cap_generici_lettura on public.cap_generici for select to authenticated
+  using (public.uid_attivo() is not null);
+create policy cap_generici_scrittura on public.cap_generici for all to authenticated
+  using (public.is_admin()) with check (public.is_admin());
+
 -- audit_log: lo consulta solo l'amministratore; nessuno scrive dall'app.
 create policy audit_lettura on public.audit_log for select to authenticated
   using (public.is_admin());
@@ -584,6 +673,7 @@ grant select, insert, update, delete  on public.zone_cap     to authenticated;
 grant select                          on public.zone_storico to authenticated;
 grant select, insert, update, delete  on public.cap_localita to authenticated;
 grant select                          on public.audit_log    to authenticated;
+grant select, insert, update, delete  on public.cap_generici to authenticated;
 grant select                          on public.aliquote_correnti to authenticated;
 
 grant execute on function public.uid_attivo()                to authenticated;
@@ -591,6 +681,8 @@ grant execute on function public.is_admin()                  to authenticated;
 grant execute on function public.miei_sub_agenti()           to authenticated;
 grant execute on function public._richiedi_admin()           to authenticated;
 grant execute on function public.espandi_cap(text)           to authenticated;
+grant execute on function public.cap_zona(text)              to authenticated;
+grant execute on function public.agenti_del_cap(text)        to authenticated;
 grant execute on function public.assegna_cap(uuid, text)     to authenticated;
 grant execute on function public.libera_cap(text, uuid)      to authenticated;
 -- crea_primo_amministratore resta solo per l'editor SQL (ruolo postgres).

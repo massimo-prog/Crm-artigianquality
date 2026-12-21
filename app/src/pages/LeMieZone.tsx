@@ -34,8 +34,14 @@ export function LeMieZone({ profilo }: { profilo: Profilo }) {
       setAliquota(a.data as Aliquota | null);
       setSub(s.data as Profilo[]);
       if (caps.length) {
-        const l = await sb().from('cap_localita').select('*').in('cap', caps);
-        if (!l.error) setLuoghi(l.data as Localita[]);
+        const [l, g] = await Promise.all([
+          sb().from('cap_localita').select('*').in('cap', caps),
+          sb().from('cap_generici').select('*').in('cap', caps),
+        ]);
+        setLuoghi([
+          ...((g.data ?? []) as Localita[]).map((x) => ({ ...x, comune: `${x.comune}, tutta la città` })),
+          ...((l.data ?? []) as Localita[]),
+        ]);
       }
     })();
   }, [profilo.id]);

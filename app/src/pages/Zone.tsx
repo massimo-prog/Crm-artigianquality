@@ -14,16 +14,19 @@ export function Zone() {
   const [sel, setSel] = useState('');
   const [testo, setTesto] = useState('');
   const [attesa, setAttesa] = useState(false);
+  const [citta, setCitta] = useState<Record<string, string>>({});
 
   const carica = useCallback(async () => {
-    const [p, z] = await Promise.all([
+    const [p, z, g] = await Promise.all([
       sb().from('profili').select('*').eq('ruolo', 'agente').order('nome'),
       sb().from('zone_cap').select('cap, agente_id, assegnato_il').order('cap'),
+      sb().from('cap_generici').select('cap, comune'),
     ]);
-    const err = p.error ?? z.error;
+    const err = p.error ?? z.error ?? g.error;
     if (err) return setMsg({ e: true, t: testoErrore(err) });
     setAgenti(p.data as Profilo[]);
     setZone(z.data as ZonaCap[]);
+    setCitta(Object.fromEntries((g.data as { cap: string; comune: string }[]).map((r) => [r.cap, r.comune])));
   }, []);
 
   useEffect(() => {
@@ -62,7 +65,7 @@ export function Zone() {
           {attivi.length === 0 && <option value="">Nessun agente attivo</option>}
           {attivi.map((a) => <option key={a.id} value={a.id}>{a.nome}</option>)}
         </select>
-        <input placeholder="CAP o intervalli: 20121-20125, 20131" inputMode="numeric" value={testo} onChange={(e) => setTesto(e.target.value)} />
+        <input placeholder="CAP, es. 40100, 40033, 40010-40019" inputMode="numeric" value={testo} onChange={(e) => setTesto(e.target.value)} />
         {testo.trim() && (
           <div className={anteprima.errati.length || anteprima.caps.length > MAX_CAP ? 'tag' : 'm'} style={{ marginBottom: 8 }}>
             {anteprima.errati.length
@@ -74,6 +77,7 @@ export function Zone() {
         )}
         <button className="b" disabled={attesa || !agente || !testo.trim()} onClick={assegna}>Assegna CAP</button>
         <p className="m" style={{ margin: '8px 0 0' }}>
+          Per le città con più CAP usa il CAP generico, ad esempio 40100 per tutta Bologna.
           Lo stesso CAP può essere di più agenti: i CAP condivisi sono segnati con “+”.
         </p>
       </div>
@@ -95,7 +99,7 @@ export function Zone() {
                     title={altri(z.cap, a.id).length ? `Anche di ${altri(z.cap, a.id).join(', ')}` : 'Togli CAP'}
                     onClick={() => libera(z.cap, a.id)}
                   >
-                    {z.cap}{altri(z.cap, a.id).length ? ' +' : ''} ✕
+                    {z.cap}{citta[z.cap] ? ` ${citta[z.cap]}` : ''}{altri(z.cap, a.id).length ? ' +' : ''} ✕
                   </button>
                 ))
               ) : (
