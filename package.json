@@ -1,0 +1,13 @@
+{
+  "name": "crm-artigianquality",
+  "private": true,
+  "description": "CRM rete commerciale Artigianquality",
+  "type": "module",
+  "scripts": {
+    "test": "npm run test:db",
+    "test:db": "node --test --test-concurrency=1 tests/db/*.test.mjs"
+  },
+  "devDependencies": {
+    "pg": "^8.16.0"
+  }
+}

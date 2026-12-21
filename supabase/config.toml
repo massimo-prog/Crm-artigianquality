@@ -1,0 +1,13 @@
+# Configurazione per la Supabase CLI (facoltativa: serve solo a chi usa la CLI).
+project_id = "crm-artigianquality"
+
+[auth]
+# Gli account li crea solo l'amministratore dall'app: niente registrazioni libere.
+enable_signup = false
+
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true
+
+[functions.gestione-utenti]
+verify_jwt = true
