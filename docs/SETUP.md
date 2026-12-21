@@ -67,7 +67,7 @@ Gli account li crea solo l'amministratore dall'app.
    (Password di iPhone, Google Authenticator o Microsoft Authenticator) e scrivi il codice a 6 cifre.
 3. Per installarla come app: su iPhone tocca **Condividi** > **Aggiungi alla schermata Home**.
 4. Nella scheda **Agenti** crea gli agenti: l'app propone una password provvisoria da comunicare a ciascuno.
-5. Nella scheda **Zone** assegna i CAP, singoli o a intervalli (es. `20121-20125, 20131`).
+5. Nella scheda **Zone** assegna i CAP, singoli o a intervalli (es. `20121-20125, 20131`). Lo stesso CAP può andare a più agenti.
 
 ---
 

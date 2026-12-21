@@ -1,6 +1,6 @@
 // Test automatici della Fase 1 "Base".
 // Criterio di chiusura della fase (dalla specifica):
-//   1. due agenti non possono avere lo stesso CAP;
+//   1. zone per CAP (senza esclusiva, scelta del 21/12/2026);
 //   2. un agente non legge i dati di un altro.
 // In più: storico zone, audit_log immutabile, ruoli e verifica in due passaggi.
 import { test, before, after, describe } from 'node:test';
@@ -25,74 +25,53 @@ after(async () => {
 const capDi = async (agente) =>
   (await t.sql('select cap from zone_cap where agente_id = $1 order by cap', [agente])).rows.map((r) => r.cap);
 
-describe('Criterio 1: un CAP appartiene a un solo agente', () => {
+describe('Zone CAP senza esclusiva', () => {
   test("l'amministratore assegna CAP singoli e intervalli", async () => {
     const { rows } = await t.come(admin, 'select assegna_cap($1, $2) as n', [rossi, '20121-20125, 20131']);
     assert.equal(rows[0].n, 6);
     assert.deepEqual(await capDi(rossi), ['20121', '20122', '20123', '20124', '20125', '20131']);
   });
 
-  test('assegnare un CAP già occupato fallisce, indica l\'agente attuale e non cambia nulla', async () => {
-    await assert.rejects(
-      t.come(admin, 'select assegna_cap($1, $2)', [verdi, '20125-20127']),
-      (e) => {
-        assert.equal(e.code, '23505');
-        assert.match(e.message, /Esclusiva violata/);
-        assert.match(e.message, /20125 \(Marco Rossi\)/);
-        return true;
-      },
-    );
-    // Nemmeno i CAP liberi dell'intervallo (20126, 20127) sono stati assegnati.
-    assert.deepEqual(await capDi(verdi), []);
-    assert.equal((await capDi(rossi)).length, 6);
+  test('due agenti possono avere lo stesso CAP', async () => {
+    const { rows } = await t.come(admin, 'select assegna_cap($1, $2) as n', [verdi, '20125-20127']);
+    assert.equal(rows[0].n, 3);
+    assert.deepEqual(await capDi(verdi), ['20125', '20126', '20127']);
+    assert.equal((await capDi(rossi)).length, 6, 'Rossi conserva i suoi CAP');
   });
 
-  test('anche scrivendo direttamente nella tabella il database rifiuta il doppione', async () => {
+  test('lo stesso agente non ha due volte lo stesso CAP', async () => {
+    const { rows } = await t.come(admin, 'select assegna_cap($1, $2) as n', [rossi, '20121-20122']);
+    assert.equal(rows[0].n, 0, 'i CAP già suoi vengono saltati');
     await assert.rejects(
-      t.come(admin, 'insert into zone_cap (cap, agente_id) values ($1, $2)', ['20121', verdi]),
-      (e) => e.code === '23505' && /già assegnato a Marco Rossi/.test(e.message),
-    );
-    // Neppure il proprietario del database (editor SQL) riesce a duplicare il CAP.
-    await assert.rejects(
-      t.sql('insert into zone_cap (cap, agente_id) values ($1, $2)', ['20121', verdi]),
+      t.sql('insert into zone_cap (cap, agente_id) values ($1, $2)', ['20121', rossi]),
       (e) => e.code === '23505',
     );
   });
 
-  test('un upsert non può sovrascrivere in silenzio un CAP occupato', async () => {
-    await assert.rejects(
-      t.come(
-        admin,
-        `insert into zone_cap (cap, agente_id) values ($1, $2)
-         on conflict (cap) do update set agente_id = excluded.agente_id`,
-        ['20122', verdi],
-      ),
-      (e) => e.code === '23505',
-    );
-    assert.equal((await t.sql(`select agente_id from zone_cap where cap = '20122'`)).rows[0].agente_id, rossi);
-  });
-
-  test('lo spostamento è un\'unica operazione e scrive lo storico', async () => {
-    const { rows } = await t.come(admin, 'select sposta_cap($1, $2) as n', ['20131', verdi]);
+  test('togliere un CAP a un agente non lo toglie agli altri e scrive lo storico', async () => {
+    const { rows } = await t.come(admin, 'select libera_cap($1, $2) as n', ['20125', verdi]);
     assert.equal(rows[0].n, 1);
-    assert.deepEqual(await capDi(verdi), ['20131']);
-
-    const storico = (
-      await t.sql(`select agente_id, al from zone_storico where cap = '20131' order by dal, id`)
-    ).rows;
-    assert.equal(storico.length, 2);
-    assert.equal(storico[0].agente_id, rossi);
-    assert.ok(storico[0].al, 'il periodo di Rossi è chiuso');
-    assert.equal(storico[1].agente_id, verdi);
-    assert.equal(storico[1].al, null, 'il periodo di Verdi è aperto');
+    assert.ok(!(await capDi(verdi)).includes('20125'));
+    assert.ok((await capDi(rossi)).includes('20125'));
+    const st = (await t.sql(`select al from zone_storico where cap = '20125' and agente_id = $1`, [verdi])).rows;
+    assert.equal(st.length, 1);
+    assert.ok(st[0].al, 'il periodo di Verdi su 20125 è chiuso');
   });
 
-  test('liberare un CAP lo rende zona scoperta e chiude lo storico', async () => {
+  test('liberare un CAP senza indicare l\'agente lo rende zona scoperta', async () => {
+    await t.come(admin, 'select assegna_cap($1, $2)', [verdi, '20131']);
     const { rows } = await t.come(admin, 'select libera_cap($1) as n', ['20131']);
-    assert.equal(rows[0].n, 1);
-    assert.deepEqual(await capDi(verdi), []);
+    assert.equal(rows[0].n, 2);
+    assert.equal((await t.sql(`select count(*)::int as n from zone_cap where cap = '20131'`)).rows[0].n, 0);
     const aperti = await t.sql(`select count(*)::int as n from zone_storico where cap = '20131' and al is null`);
     assert.equal(aperti.rows[0].n, 0);
+  });
+
+  test('una zona non si modifica: si toglie e si riassegna', async () => {
+    await assert.rejects(
+      t.come(admin, `update zone_cap set agente_id = $1 where cap = '20121' and agente_id = $2`, [verdi, rossi]),
+      /non si modifica/,
+    );
   });
 
   test('più di 500 CAP in una volta sola è rifiutato', async () => {
@@ -130,17 +109,21 @@ describe('Criterio 1: un CAP appartiene a un solo agente', () => {
 
 describe('Criterio 2: un agente non legge i dati di un altro', () => {
   before(async () => {
-    await t.come(admin, 'select assegna_cap($1, $2)', [verdi, '10121-10123']);
+    await t.come(admin, 'select libera_cap($1, $2)', ['20126-20127', verdi]);
+    await t.come(admin, 'select assegna_cap($1, $2)', [verdi, '10121-10123, 20121']);
     await t.come(admin, 'select assegna_cap($1, $2)', [bianchi, '40121']);
   });
 
   test('zone: ogni agente vede solo i propri CAP', async () => {
     const r = (await t.come(verdi, 'select cap, agente_id from zone_cap')).rows;
-    assert.deepEqual(r.map((x) => x.cap).sort(), ['10121', '10122', '10123']);
+    assert.deepEqual(r.map((x) => x.cap).sort(), ['10121', '10122', '10123', '20121']);
     assert.ok(r.every((x) => x.agente_id === verdi));
 
     const altrui = await t.come(verdi, 'select * from zone_cap where agente_id = $1', [rossi]);
     assert.equal(altrui.rowCount, 0, 'nessuna riga restituita');
+    // Anche su un CAP condiviso (20121) Verdi non vede che lo ha anche Rossi.
+    const cond = await t.come(verdi, `select agente_id from zone_cap where cap = '20121'`);
+    assert.deepEqual(cond.rows.map((x) => x.agente_id), [verdi]);
   });
 
   test("profili: l'agente vede solo sé stesso", async () => {
@@ -164,7 +147,7 @@ describe('Criterio 2: un agente non legge i dati di un altro', () => {
 
     const st = (await t.come(verdi, 'select agente_id from zone_storico')).rows;
     assert.ok(st.length >= 1);
-    assert.ok(st.every((x) => x.agente_id === verdi), 'Verdi non vede lo storico di 20131 passato da Rossi');
+    assert.ok(st.every((x) => x.agente_id === verdi), 'Verdi non vede lo storico di Rossi');
   });
 
   test("audit_log: l'agente non lo legge, l'amministratore sì", async () => {

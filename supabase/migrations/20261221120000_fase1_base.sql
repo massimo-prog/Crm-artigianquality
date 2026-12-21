@@ -1,10 +1,11 @@
 -- =====================================================================
 -- CRM rete commerciale Artigianquality - Fase 1 "Base"
--- Profili e ruoli, aliquote, zone CAP in esclusiva, storico zone,
+-- Profili e ruoli, aliquote, zone CAP (senza esclusiva), storico zone,
 -- audit_log, configurazione, permessi per riga (Row Level Security).
 --
 -- Regole imposte dal database (non dall'interfaccia):
---   * un CAP appartiene a un solo agente (chiave primaria su zone_cap.cap);
+--   * un CAP può essere coperto da più agenti (nessuna esclusiva di zona),
+--     ma lo stesso agente non ha due volte lo stesso CAP;
 --   * un agente vede soltanto i propri dati;
 --   * solo l'amministratore (con verifica in due passaggi) modifica
 --     profili, zone, aliquote e configurazione;
@@ -57,14 +58,15 @@ create table public.aliquote (
 );
 comment on table public.aliquote is 'Storico delle aliquote: una nuova riga vale dalla sua data e non cambia i calcoli passati.';
 
--- Un CAP, un solo agente: la chiave primaria rende impossibile il doppione.
+-- Zone: un CAP può essere coperto da più agenti, una sola volta ciascuno.
 create table public.zone_cap (
-  cap            char(5) primary key check (cap ~ '^[0-9]{5}$'),
+  cap            char(5) not null check (cap ~ '^[0-9]{5}$'),
   agente_id      uuid not null references public.profili (id) on delete restrict,
   assegnato_da   uuid references public.profili (id) on delete set null default auth.uid(),
-  assegnato_il   timestamptz not null default now()
+  assegnato_il   timestamptz not null default now(),
+  primary key (cap, agente_id)
 );
-comment on table public.zone_cap is 'Zone in esclusiva. Un CAP assente da questa tabella è zona scoperta.';
+comment on table public.zone_cap is 'Zone degli agenti, senza esclusiva: un CAP può avere più agenti. Un CAP assente è zona scoperta.';
 create index zone_cap_agente_idx on public.zone_cap (agente_id);
 
 create table public.zone_storico (
@@ -248,45 +250,31 @@ create trigger aliquote_no_passato
 -- Trigger: zone CAP
 -- ---------------------------------------------------------------------
 
--- Controlli prima di scrivere: messaggio chiaro se il CAP è già occupato,
--- niente sovrascritture silenziose, solo agenti attivi.
+-- Controlli prima di scrivere: una zona non si modifica (si toglie e si
+-- riassegna, così lo storico resta pulito) e si assegna solo ad agenti attivi.
 create or replace function public.tg_zone_cap_valida()
 returns trigger
 language plpgsql security definer set search_path = ''
 as $$
 declare
   v_ag public.profili;
-  v_attuale text;
 begin
-  if tg_op = 'UPDATE' then
-    if new.cap <> old.cap then
-      raise exception 'Il CAP di una zona non si modifica: libera il CAP e assegnane un altro.' using errcode = '42501';
-    end if;
-    if new.agente_id <> old.agente_id and coalesce(current_setting('crm.sposta_cap', true), '') <> 'on' then
-      raise exception 'Il CAP % è già assegnato: per cambiarlo usa "Sposta CAP".', old.cap using errcode = '23505';
-    end if;
+  if tg_op = 'UPDATE' and (new.cap <> old.cap or new.agente_id <> old.agente_id) then
+    raise exception 'Una zona non si modifica: togli il CAP all''agente e assegnalo di nuovo.' using errcode = '42501';
   end if;
 
-  if tg_op = 'INSERT' then
-    select p.nome into v_attuale
-    from public.zone_cap z join public.profili p on p.id = z.agente_id
-    where z.cap = new.cap;
-    if found then
-      raise exception 'Il CAP % è già assegnato a %.', new.cap, v_attuale using errcode = '23505';
-    end if;
+  if tg_op = 'INSERT' and exists (
+    select 1 from public.zone_cap z where z.cap = new.cap and z.agente_id = new.agente_id
+  ) then
+    raise exception 'Il CAP % è già assegnato a questo agente.', new.cap using errcode = '23505';
   end if;
 
   select * into v_ag from public.profili where id = new.agente_id;
   if not found or v_ag.ruolo <> 'agente' then
     raise exception 'I CAP si assegnano solo agli agenti.' using errcode = '23514';
   end if;
-  if not v_ag.attivo then
+  if tg_op = 'INSERT' and not v_ag.attivo then
     raise exception '% non è attivo: non può ricevere CAP.', v_ag.nome using errcode = '23514';
-  end if;
-
-  if tg_op = 'UPDATE' and new.agente_id <> old.agente_id then
-    new.assegnato_da := auth.uid();
-    new.assegnato_il := now();
   end if;
   return new;
 end
@@ -296,20 +284,17 @@ create trigger zone_cap_valida
   before insert or update on public.zone_cap
   for each row execute function public.tg_zone_cap_valida();
 
--- Storico: a ogni cambio in zone_cap si chiude il periodo precedente e se ne apre uno nuovo.
+-- Storico: a ogni assegnazione si apre un periodo, a ogni rimozione si chiude.
 create or replace function public.tg_zone_cap_storico()
 returns trigger
 language plpgsql security definer set search_path = ''
 as $$
 begin
-  if tg_op in ('UPDATE', 'DELETE') then
-    if tg_op = 'DELETE' or new.agente_id <> old.agente_id then
-      update public.zone_storico
-         set al = now()
-       where cap = old.cap and agente_id = old.agente_id and al is null;
-    end if;
-  end if;
-  if tg_op = 'INSERT' or (tg_op = 'UPDATE' and new.agente_id <> old.agente_id) then
+  if tg_op = 'DELETE' then
+    update public.zone_storico
+       set al = now()
+     where cap = old.cap and agente_id = old.agente_id and al is null;
+  elsif tg_op = 'INSERT' then
     insert into public.zone_storico (cap, agente_id, dal, assegnato_da)
     values (new.cap, new.agente_id, now(), auth.uid());
   end if;
@@ -318,7 +303,7 @@ end
 $$;
 
 create trigger zone_cap_storico
-  after insert or update or delete on public.zone_cap
+  after insert or delete on public.zone_cap
   for each row execute function public.tg_zone_cap_storico();
 
 -- ---------------------------------------------------------------------
@@ -451,79 +436,27 @@ begin
 end
 $$;
 
--- Assegna CAP (singoli o intervalli) a un agente. Se anche un solo CAP è
--- già di un altro agente, fallisce indicando chi lo ha e non cambia nulla.
--- Restituisce quanti CAP sono stati assegnati ora.
+-- Assegna CAP (singoli o intervalli) a un agente. Un CAP può avere anche
+-- altri agenti: non c'è esclusiva. I CAP che l'agente ha già vengono saltati.
+-- Restituisce quanti CAP sono stati aggiunti ora.
 create or replace function public.assegna_cap(p_agente uuid, p_cap text)
 returns integer
 language plpgsql security invoker set search_path = ''
 as $$
 declare
-  v_caps text[];
-  v_conflitti text;
-  v_n_conflitti int;
   v_n int;
 begin
   perform public._richiedi_admin();
-  v_caps := public.espandi_cap(p_cap);
-
-  select count(*), string_agg(x.cap || ' (' || x.nome || ')', ', ')
-    into v_n_conflitti, v_conflitti
-  from (
-    select z.cap, p.nome
-    from public.zone_cap z join public.profili p on p.id = z.agente_id
-    where z.cap = any (v_caps) and z.agente_id <> p_agente
-    order by z.cap
-    limit 5
-  ) x;
-
-  if v_n_conflitti > 0 then
-    select count(*) into v_n_conflitti
-    from public.zone_cap z where z.cap = any (v_caps) and z.agente_id <> p_agente;
-    raise exception 'Esclusiva violata: % CAP già di altri agenti, ad esempio %. Nessuna modifica applicata.',
-      v_n_conflitti, v_conflitti using errcode = '23505';
-  end if;
-
   insert into public.zone_cap (cap, agente_id)
-  select c, p_agente from unnest(v_caps) c
-  where not exists (select 1 from public.zone_cap z where z.cap = c);
+  select c, p_agente from unnest(public.espandi_cap(p_cap)) c
+  where not exists (select 1 from public.zone_cap z where z.cap = c and z.agente_id = p_agente);
   get diagnostics v_n = row_count;
   return v_n;
 end
 $$;
 
--- Sposta CAP già assegnati a un altro agente in un'unica operazione
--- (libera e riassegna), scrivendo lo storico.
-create or replace function public.sposta_cap(p_cap text, p_nuovo_agente uuid)
-returns integer
-language plpgsql security invoker set search_path = ''
-as $$
-declare
-  v_caps text[];
-  v_scoperti text;
-  v_n int;
-begin
-  perform public._richiedi_admin();
-  v_caps := public.espandi_cap(p_cap);
-
-  select string_agg(c, ', ') into v_scoperti
-  from unnest(v_caps) c
-  where not exists (select 1 from public.zone_cap z where z.cap = c);
-  if v_scoperti is not null then
-    raise exception 'Questi CAP sono scoperti, usa "Assegna": %. Nessuna modifica applicata.', v_scoperti using errcode = '22023';
-  end if;
-
-  perform set_config('crm.sposta_cap', 'on', true);
-  update public.zone_cap set agente_id = p_nuovo_agente
-  where cap = any (v_caps) and agente_id <> p_nuovo_agente;
-  get diagnostics v_n = row_count;
-  perform set_config('crm.sposta_cap', 'off', true);
-  return v_n;
-end
-$$;
-
--- Libera CAP: tornano zona scoperta.
-create or replace function public.libera_cap(p_cap text)
+-- Toglie CAP a un agente; senza agente li toglie a tutti (tornano zona scoperta).
+create or replace function public.libera_cap(p_cap text, p_agente uuid default null)
 returns integer
 language plpgsql security invoker set search_path = ''
 as $$
@@ -531,7 +464,9 @@ declare
   v_n int;
 begin
   perform public._richiedi_admin();
-  delete from public.zone_cap where cap = any (public.espandi_cap(p_cap));
+  delete from public.zone_cap
+  where cap = any (public.espandi_cap(p_cap))
+    and (p_agente is null or agente_id = p_agente);
   get diagnostics v_n = row_count;
   return v_n;
 end
@@ -657,6 +592,5 @@ grant execute on function public.miei_sub_agenti()           to authenticated;
 grant execute on function public._richiedi_admin()           to authenticated;
 grant execute on function public.espandi_cap(text)           to authenticated;
 grant execute on function public.assegna_cap(uuid, text)     to authenticated;
-grant execute on function public.sposta_cap(text, uuid)      to authenticated;
-grant execute on function public.libera_cap(text)            to authenticated;
+grant execute on function public.libera_cap(text, uuid)      to authenticated;
 -- crea_primo_amministratore resta solo per l'editor SQL (ruolo postgres).

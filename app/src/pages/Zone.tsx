@@ -6,7 +6,7 @@ import { espandiCap, MAX_CAP } from '../lib/cap';
 import { dataOra } from '../lib/formato';
 import type { Messaggio, Profilo, ZonaCap, ZonaStorico } from '../lib/tipi';
 
-/** Scheda amministratore: assegnazione dei CAP in esclusiva. */
+/** Scheda amministratore: assegnazione dei CAP (senza esclusiva: un CAP può avere più agenti). */
 export function Zone() {
   const [agenti, setAgenti] = useState<Profilo[]>([]);
   const [zone, setZone] = useState<ZonaCap[]>([]);
@@ -47,11 +47,12 @@ export function Zone() {
 
   const assegna = () =>
     esegui('assegna_cap', { p_agente: agente, p_cap: testo }, (n) => `${n} CAP assegnati a ${nome(agente)}.`);
-  const sposta = () =>
-    esegui('sposta_cap', { p_cap: testo, p_nuovo_agente: agente }, (n) => `${n} CAP spostati a ${nome(agente)}.`);
-  const libera = (cap: string, chi: string) => {
-    if (!window.confirm(`Liberare il CAP ${cap} di ${chi}? Diventerà zona scoperta.`)) return;
-    esegui('libera_cap', { p_cap: cap }, () => `CAP ${cap} liberato: ora è zona scoperta.`);
+  const altri = (cap: string, id: string) => zone.filter((z) => z.cap === cap && z.agente_id !== id).map((z) => nome(z.agente_id));
+  const libera = (cap: string, id: string) => {
+    const resta = altri(cap, id);
+    const dopo = resta.length ? `Resta a ${resta.join(', ')}.` : 'Diventerà zona scoperta.';
+    if (!window.confirm(`Togliere il CAP ${cap} a ${nome(id)}? ${dopo}`)) return;
+    esegui('libera_cap', { p_cap: cap, p_agente: id }, () => `CAP ${cap} tolto a ${nome(id)}. ${dopo.replace('Diventerà', 'Ora è')}`);
   };
 
   return (
@@ -71,13 +72,9 @@ export function Zone() {
                 : `${anteprima.caps.length} CAP`}
           </div>
         )}
-        <button className="b" disabled={attesa || !agente || !testo.trim()} onClick={assegna}>Assegna CAP in esclusiva</button>
-        <button className="b sec" style={{ marginTop: 8 }} disabled={attesa || !agente || !testo.trim()} onClick={sposta}>
-          Sposta a questo agente CAP già assegnati
-        </button>
+        <button className="b" disabled={attesa || !agente || !testo.trim()} onClick={assegna}>Assegna CAP</button>
         <p className="m" style={{ margin: '8px 0 0' }}>
-          Un CAP appartiene a un solo agente: se è già occupato l’assegnazione viene rifiutata e non cambia nulla.
-          Per passarlo a un altro agente usa “Sposta”.
+          Lo stesso CAP può essere di più agenti: i CAP condivisi sono segnati con “+”.
         </p>
       </div>
       <Msg m={msg} />
@@ -92,7 +89,14 @@ export function Zone() {
             <div className="chips">
               {ks.length ? (
                 ks.map((z) => (
-                  <button className="chip" key={z.cap} title="Libera CAP" onClick={() => libera(z.cap, a.nome)}>{z.cap} ✕</button>
+                  <button
+                    className="chip"
+                    key={z.cap}
+                    title={altri(z.cap, a.id).length ? `Anche di ${altri(z.cap, a.id).join(', ')}` : 'Togli CAP'}
+                    onClick={() => libera(z.cap, a.id)}
+                  >
+                    {z.cap}{altri(z.cap, a.id).length ? ' +' : ''} ✕
+                  </button>
                 ))
               ) : (
                 <span className="m">Nessuna zona</span>

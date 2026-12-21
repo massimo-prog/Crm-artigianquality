@@ -54,7 +54,7 @@ export function LeMieZone({ profilo }: { profilo: Profilo }) {
           {zone.length ? zone.map((z) => <span className="chip" key={z.cap}>{z.cap}{luogo(z.cap)}</span>) : <span className="m">Nessuna zona assegnata</span>}
         </div>
         <p className="m" style={{ margin: '8px 0 0' }}>
-          Questi CAP sono tuoi in esclusiva. Per avere un CAP scoperto chiedilo all’amministratore.
+          Questi sono i CAP che ti ha assegnato l’amministratore. Per averne altri chiedili a lui.
         </p>
       </div>
       {aliquota && (
