@@ -86,7 +86,7 @@ export function SchedaOpportunita({ id, profilo, agenti, avviso, onOrdine, onInd
         <div className="row"><span className="tot">{o.nome}</span><span className={`chip st-${o.stato}`}>{NOMI_STATO[o.stato]}</span></div>
         <div className="m">{maiuscola(o.tipologia)} · {luogo(o)}</div>
         {o.stato === 'nuova'
-          ? <div className={o.zona_coperta ? 'm' : 'tag'}>{o.zona_coperta ? 'Libera: la può prendere un agente della zona' : 'Nessun agente copre questo CAP'}</div>
+          ? <div className={o.zona_coperta ? 'm' : 'tag'}>{o.zona_coperta ? 'Libera: la può prendere un agente della zona' : 'Nessun agente copre questa zona'}</div>
           : o.agente_nome && <div className="m">Agente: {o.agente_nome}</div>}
         {o.referente && <div className="m">Riferimento: {o.referente}</div>}
         {o.partita_iva && <div className="m">Partita IVA: {o.partita_iva}</div>}

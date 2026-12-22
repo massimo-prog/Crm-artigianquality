@@ -3,16 +3,20 @@ import { sb } from '../lib/supabase';
 import { testoErrore } from '../lib/errori';
 import { Msg } from '../lib/Msg';
 import { dataOra, euro2, luogo, nomeProdotto, perc } from '../lib/formato';
+import { ancheCompresi, comuneEsatto, nomeComune, nomeZona, type Comune, type Comuni } from '../lib/comuni';
+import { usaComuni } from '../lib/usaComuni';
+import { CercaCitta } from '../lib/CercaCitta';
 import { usaAgenti } from '../lib/usaAgenti';
 import { NOMI_AZIONE, type Messaggio, type Profilo, type Richiesta } from '../lib/tipi';
 
-const TITOLI = { opportunita: 'Opportunità', cap: 'Nuovo CAP', cambio_agente: 'Cambio agente', sconto: 'Sconto', modifica_ordine: 'Modifica ordine' };
+const TITOLI = { opportunita: 'Opportunità', cap: 'Nuova zona', cambio_agente: 'Cambio agente', sconto: 'Sconto', modifica_ordine: 'Modifica ordine' };
 const STATI = { in_attesa: 'In attesa', approvata: 'Approvata', rifiutata: 'Rifiutata' };
 
 /** Agente: le proprie richieste. Amministratore: quelle di tutti, da approvare o rifiutare. */
 export function Richieste({ profilo, onDecisa, onOrdine }: { profilo: Profilo; onDecisa: () => void; onOrdine: (id: number) => void }) {
   const admin = profilo.ruolo === 'amministratore';
   const agenti = usaAgenti(admin);
+  const { comuni, errore } = usaComuni();
   const [attesa, setAttesa] = useState<Richiesta[] | null>(null);
   const [decise, setDecise] = useState<Richiesta[]>([]);
   const [msg, setMsg] = useState<Messaggio | null>(null);
@@ -42,19 +46,19 @@ export function Richieste({ profilo, onDecisa, onOrdine }: { profilo: Profilo; o
 
   return (
     <>
-      {!admin && <ChiediCap onFatto={(m) => { setMsg(m); carica(); }} />}
+      {!admin && <ChiediCitta comuni={comuni} errore={errore} onFatto={(m) => { setMsg(m); carica(); }} />}
       <Msg m={msg} />
       <p className="m">{attesa === null ? 'Caricamento…' : attesa.length === 0 ? 'Nessuna richiesta in attesa.' : `${attesa.length} in attesa`}</p>
       {attesa?.map((q) => (
         <div className="c" key={q.id}>
-          <Dettaglio q={q} admin={admin} onOrdine={onOrdine} />
+          <Dettaglio q={q} comuni={comuni} admin={admin} onOrdine={onOrdine} />
           {admin && <Decisione q={q} agenti={agenti} onDecidi={(ok, ag, nota) => decidi(q, ok, ag, nota)} />}
         </div>
       ))}
       {decise.length > 0 && <p className="m"><b>Già decise</b></p>}
       {decise.map((q) => (
         <div className="c" key={q.id}>
-          <Dettaglio q={q} admin={admin} onOrdine={onOrdine} />
+          <Dettaglio q={q} comuni={comuni} admin={admin} onOrdine={onOrdine} />
           {q.nota_decisione && <div className={'msg nota ' + (q.stato === 'rifiutata' ? 'er' : 'ok')}>{q.nota_decisione}</div>}
         </div>
       ))}
@@ -62,8 +66,8 @@ export function Richieste({ profilo, onDecisa, onOrdine }: { profilo: Profilo; o
   );
 }
 
-function Dettaglio({ q, admin, onOrdine }: { q: Richiesta; admin: boolean; onOrdine: (id: number) => void }) {
-  const oggetto = q.tipo === 'cap' ? `CAP ${q.dati.cap}` : q.tipo === 'opportunita' ? q.dati.nome : q.ordine_id ? `${q.dati.cliente}, ordine n. ${q.ordine_id}` : q.cliente?.ragione_sociale;
+function Dettaglio({ q, comuni, admin, onOrdine }: { q: Richiesta; comuni: Comuni | null; admin: boolean; onOrdine: (id: number) => void }) {
+  const oggetto = q.tipo === 'cap' ? nomeZona(comuni, q.dati.cap ?? '') : q.tipo === 'opportunita' ? q.dati.nome : q.ordine_id ? `${q.dati.cliente}, ordine n. ${q.ordine_id}` : q.cliente?.ragione_sociale;
   return (
     <>
       <div className="row">
@@ -105,23 +109,41 @@ function Decisione({ q, agenti, onDecidi }: { q: Richiesta; agenti: Profilo[]; o
   );
 }
 
-function ChiediCap({ onFatto }: { onFatto: (m: Messaggio) => void }) {
-  const [cap, setCap] = useState('');
+function ChiediCitta({ comuni, errore, onFatto }: { comuni: Comuni | null; errore: boolean; onFatto: (m: Messaggio) => void }) {
+  const [testo, setTesto] = useState('');
+  const [scelta, setScelta] = useState<Comune | null>(null);
   const [motivo, setMotivo] = useState('');
+  const [attesa, setAttesa] = useState(false);
+  const cap = testo.trim();
+  const comune = scelta ?? (comuni && cap ? comuneEsatto(comuni, cap) : null);
+  const zone = comune?.zone ?? (/^\d{5}$/.test(cap) ? [cap] : []);
+  const compresi = comuni && comune ? ancheCompresi(comuni, [comune]) : [];
+
   async function invia() {
-    const { error } = await sb().rpc('richiedi_cap', { p_cap: cap, p_motivo: motivo });
-    if (!error) {
-      setCap('');
-      setMotivo('');
+    setAttesa(true);
+    // Quasi sempre è una zona sola; pochi comuni nati da fusioni hanno due CAP.
+    for (const z of zone) {
+      const { error } = await sb().rpc('richiedi_cap', { p_cap: z, p_motivo: motivo });
+      if (error) {
+        setAttesa(false);
+        return onFatto({ e: true, t: testoErrore(error) });
+      }
     }
-    onFatto(error ? { e: true, t: testoErrore(error) } : { t: 'Richiesta inviata all’amministratore.' });
+    setAttesa(false);
+    setTesto('');
+    setScelta(null);
+    setMotivo('');
+    onFatto({ t: 'Richiesta inviata all’amministratore.' });
   }
   return (
     <details className="c">
-      <summary><b>Chiedi un nuovo CAP</b></summary>
-      <input placeholder="CAP" inputMode="numeric" maxLength={5} value={cap} onChange={(e) => setCap(e.target.value)} />
+      <summary><b>Chiedi una nuova città</b></summary>
+      {scelta
+        ? <div className="chips" style={{ margin: '0 0 8px' }}><button className="chip" title="Cambia città" onClick={() => setScelta(null)}>{nomeComune(scelta)} ✕</button></div>
+        : <CercaCitta comuni={comuni} errore={errore} testo={testo} onTesto={setTesto} onScegli={(c) => { setScelta(c); setTesto(''); }} placeholder="Città, es. Bologna" />}
+      {compresi.length > 0 && <div className="m" style={{ marginBottom: 8 }}>Stesso CAP, quindi compresi anche: {compresi.join(', ')}.</div>}
       <textarea rows={2} placeholder="Motivo" value={motivo} onChange={(e) => setMotivo(e.target.value)} />
-      <button className="b" disabled={!/^\d{5}$/.test(cap.trim()) || !motivo.trim()} onClick={invia}>Invia richiesta</button>
+      <button className="b" disabled={attesa || zone.length === 0 || !motivo.trim()} onClick={invia}>Invia richiesta</button>
     </details>
   );
 }

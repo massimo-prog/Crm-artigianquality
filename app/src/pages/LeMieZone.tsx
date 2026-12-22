@@ -2,19 +2,15 @@ import { useEffect, useState } from 'react';
 import { sb } from '../lib/supabase';
 import { testoErrore } from '../lib/errori';
 import { Msg } from '../lib/Msg';
+import { nomeZona } from '../lib/comuni';
+import { usaComuni } from '../lib/usaComuni';
 import { perc, data } from '../lib/formato';
 import type { Aliquota, Messaggio, Profilo, ZonaCap } from '../lib/tipi';
 
-interface Localita {
-  cap: string;
-  comune: string;
-  provincia: string;
-}
-
-/** Scheda agente: i propri CAP, le aliquote e gli eventuali sub-agenti. */
+/** Scheda agente: le proprie zone, le aliquote e gli eventuali sub-agenti. */
 export function LeMieZone({ profilo }: { profilo: Profilo }) {
   const [zone, setZone] = useState<ZonaCap[]>([]);
-  const [luoghi, setLuoghi] = useState<Localita[]>([]);
+  const { comuni } = usaComuni();
   const [aliquota, setAliquota] = useState<Aliquota | null>(null);
   const [sub, setSub] = useState<Profilo[]>([]);
   const [msg, setMsg] = useState<Messaggio | null>(null);
@@ -29,38 +25,22 @@ export function LeMieZone({ profilo }: { profilo: Profilo }) {
       ]);
       const err = z.error ?? a.error ?? s.error;
       if (err) return setMsg({ e: true, t: testoErrore(err) });
-      const caps = (z.data as ZonaCap[]).map((r) => r.cap);
       setZone(z.data as ZonaCap[]);
       setAliquota(a.data as Aliquota | null);
       setSub(s.data as Profilo[]);
-      if (caps.length) {
-        const [l, g] = await Promise.all([
-          sb().from('cap_localita').select('*').in('cap', caps),
-          sb().from('cap_generici').select('*').in('cap', caps),
-        ]);
-        setLuoghi([
-          ...((g.data ?? []) as Localita[]).map((x) => ({ ...x, comune: `${x.comune}, tutta la città` })),
-          ...((l.data ?? []) as Localita[]),
-        ]);
-      }
     })();
   }, [profilo.id]);
-
-  const luogo = (cap: string) => {
-    const l = luoghi.filter((x) => x.cap === cap);
-    return l.length ? ` · ${l.map((x) => x.comune).join(', ')} (${l[0].provincia})` : '';
-  };
 
   return (
     <>
       <Msg m={msg} />
       <div className="c">
-        <div className="row"><b>{profilo.nome}</b><span className="m">{zone.length} CAP</span></div>
+        <div className="row"><b>{profilo.nome}</b><span className="m">{zone.length === 1 ? '1 zona' : `${zone.length} zone`}</span></div>
         <div className="chips">
-          {zone.length ? zone.map((z) => <span className="chip" key={z.cap}>{z.cap}{luogo(z.cap)}</span>) : <span className="m">Nessuna zona assegnata</span>}
+          {zone.length ? zone.map((z) => <span className="chip" key={z.cap}>{nomeZona(comuni, z.cap)}</span>) : <span className="m">Nessuna zona assegnata</span>}
         </div>
         <p className="m" style={{ margin: '8px 0 0' }}>
-          Questi sono i CAP che ti ha assegnato l’amministratore. Per averne altri chiedili a lui.
+          Queste sono le zone che ti ha assegnato l’amministratore. Per averne altre usa “Chiedi una nuova città” nella scheda Richieste.
         </p>
       </div>
       {aliquota && (
