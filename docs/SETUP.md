@@ -22,6 +22,7 @@ e **Vercel** (pubblica l'app su un indirizzo web).
    [`supabase/migrations/20261222150000_amministratore_agente.sql`](../supabase/migrations/20261222150000_amministratore_agente.sql).
 5. E ancora con [`supabase/migrations/20261222170000_fase2_opportunita.sql`](../supabase/migrations/20261222170000_fase2_opportunita.sql).
 6. E con [`supabase/migrations/20261222190000_fase3_ordini.sql`](../supabase/migrations/20261222190000_fase3_ordini.sql).
+7. E con [`supabase/migrations/20261223090000_zone_per_citta.sql`](../supabase/migrations/20261223090000_zone_per_citta.sql).
    Se Supabase avvisa che la query contiene operazioni distruttive, conferma: non cancella dati.
 
 ## 3. Chiudi le registrazioni libere
@@ -73,7 +74,7 @@ Gli account li crea solo l'amministratore dall'app.
 3. Per installarla come app: su iPhone tocca **Condividi** > **Aggiungi alla schermata Home**.
 4. Nella scheda **Agenti** crea gli agenti: l'app propone una password provvisoria da comunicare a ciascuno.
 5. Se un amministratore vende, nella sua scheda in **Agenti** premi **Gestisci** > **Rendi anche agente**.
-6. Nella scheda **Zone** assegna i CAP, singoli o a intervalli (es. `20121-20125, 20131`). Lo stesso CAP può andare a più agenti. Per le città con più CAP usa il CAP generico (es. `40100` per tutta Bologna).
+6. Nella scheda **Zone** assegna le città agli agenti: scrivi il nome e tocca la città nell'elenco. La stessa città può andare a più agenti.
 
 ## 8. Attiva l'invio degli ordini per email
 

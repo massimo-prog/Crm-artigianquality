@@ -115,7 +115,7 @@ export function ImportaElenco({ onFatto }: { onFatto: () => void }) {
       {esito && (
         <div className="msg ok" role="status">
           <b>{esito.inserite} opportunità importate</b>, visibili agli agenti della loro zona.
-          {esito.scoperte > 0 && <div>In CAP senza agente: {esito.scoperte}. {esito.scoperte === 1 ? 'La' : 'Le'} trovi in “CAP scoperti”.</div>}
+          {esito.scoperte > 0 && <div>In zone senza agente: {esito.scoperte}. {esito.scoperte === 1 ? 'La' : 'Le'} trovi in “Zone scoperte”.</div>}
           {esito.scartate.length > 0 && (
             <details style={{ marginTop: 6 }}>
               <summary>{esito.scartate.length === 1 ? '1 riga non importata' : `${esito.scartate.length} righe non importate`}</summary>

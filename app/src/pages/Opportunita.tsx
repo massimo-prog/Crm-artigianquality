@@ -14,7 +14,7 @@ type Vista = 'mie' | 'libere' | 'chiuse' | 'sub' | 'assegnate' | 'scoperte' | 'v
 
 const VISTE_AGENTE: [Vista, string][] = [['mie', 'Le mie'], ['libere', 'Libere in zona'], ['chiuse', 'Chiuse']];
 const VISTE_ADMIN: [Vista, string][] = [
-  ['libere', 'Nuove'], ['assegnate', 'Assegnate'], ['vinte', 'Vinte'], ['perse', 'Perse'], ['scoperte', 'CAP scoperti'],
+  ['libere', 'Nuove'], ['assegnate', 'Assegnate'], ['vinte', 'Vinte'], ['perse', 'Perse'], ['scoperte', 'Zone scoperte'],
 ];
 
 /** Elenco delle opportunità. La Row Level Security decide quali righe arrivano a chi. */
@@ -129,7 +129,7 @@ export function Opportunita({ profilo, haSub, onOrdine }: { profilo: Profilo; ha
             </span>
             <span className="m">{maiuscola(o.tipologia)} · {luogo({ cap: o.cap, comune: o.comune, provincia: o.provincia })}</span>
             {(admin || vista === 'sub') && o.agente_nome && <span className="m">Agente: {o.agente_nome}</span>}
-            {admin && o.stato === 'nuova' && !o.zona_coperta && <span className="tag">Nessun agente copre questo CAP</span>}
+            {admin && o.stato === 'nuova' && !o.zona_coperta && <span className="tag">Nessun agente copre questa zona</span>}
             {o.provenienza && <span className="m">Da: {o.provenienza}</span>}
             {o.stato !== 'nuova' && (
               <span className="m">

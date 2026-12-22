@@ -1,6 +1,6 @@
 # CRM rete commerciale Artigianquality
 
-Gestione della rete commerciale: agenti con zone per CAP, opportunità con storico delle azioni,
+Gestione della rete commerciale: agenti con zone per città, opportunità con storico delle azioni,
 clienti, ordini e provvigioni sul fatturato emesso. Supabase (regione UE) + web app installabile (PWA) in React.
 
 ![Schermate della fase 1](docs/img/schermate-fase1.png)
@@ -18,8 +18,12 @@ clienti, ordini e provvigioni sul fatturato emesso. Supabase (regione UE) + web 
 
 - **Zone senza esclusiva** (scelta del 21/12/2026, la specifica prevedeva l'esclusiva): lo stesso CAP può
   essere di più agenti, una volta sola ciascuno (chiave primaria `cap, agente_id`). Intervalli fino a 500 CAP.
+- **Le zone si assegnano scrivendo la città** (scelta del 23/12/2026); si possono ancora scrivere i CAP. Nel database la zona
+  resta il CAP, perché le opportunità hanno sempre il CAP e non sempre il comune: se più comuni hanno lo stesso CAP,
+  si assegnano insieme e l'app lo dice prima. Elenco dei comuni in `app/src/dati/comuni.txt`, dal pacchetto npm
+  `italian-cap-comuni-province` (MIT, © 2025 spritzcoder), da aggiornare con `scripts/aggiorna-comuni.mjs`.
 - **CAP generico per le città con più CAP**: per Bologna si assegna 40100, che copre tutti i 401xx;
-  i singoli CAP di via di quelle città vengono rifiutati. L'elenco (37 città) è in `cap_generici`, modificabile
+  i singoli CAP di via di quelle città vengono rifiutati. L'elenco (41 città) è in `cap_generici`, modificabile
   dall'amministratore. `agenti_del_cap('40137')` trova gli agenti della zona 40100.
 - **Ogni agente vede solo i propri dati**: Row Level Security su ogni tabella.
   Il capo agente vede il profilo dei suoi sub-agenti.

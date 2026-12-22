@@ -46,7 +46,7 @@ export function Agenti({ mioId, onProfilo }: { mioId: string; onProfilo: () => v
 
   function rendiAmministratore(p: Profilo) {
     if (!window.confirm(
-      `Rendere ${p.nome} amministratore? Vedrà i dati di tutti e potrà modificare agenti, zone, provvigioni e impostazioni. Resta anche agente, con i suoi CAP e le sue provvigioni.`,
+      `Rendere ${p.nome} amministratore? Vedrà i dati di tutti e potrà modificare agenti, zone, provvigioni e impostazioni. Resta anche agente, con le sue zone e le sue provvigioni.`,
     )) return;
     aggiorna(p.id, { ruolo: 'amministratore', anche_agente: true }, `${p.nome} è ora amministratore e agente. Al prossimo accesso dovrà attivare la verifica in due passaggi.`);
   }
@@ -78,7 +78,7 @@ export function Agenti({ mioId, onProfilo }: { mioId: string; onProfilo: () => v
             {vende(p) && (
               <>
                 <div className="m">
-                  {nCap[p.id] ?? 0} CAP
+                  {nCap[p.id] === 1 ? '1 zona' : `${nCap[p.id] ?? 0} zone`}
                   {inVigore && ` · provvigione ${perc(inVigore.provvigione_diretta)}, su sub-agenti ${perc(inVigore.provvigione_sub)}`}
                   {p.capo_agente_id && ` · sub-agente di ${nome(p.capo_agente_id)}`}
                 </div>
@@ -115,7 +115,7 @@ export function Agenti({ mioId, onProfilo }: { mioId: string; onProfilo: () => v
                       { anche_agente: !p.anche_agente },
                       p.anche_agente
                         ? `${p.nome} è ora solo amministratore.`
-                        : `${p.nome} è ora anche agente: assegna i CAP dalla scheda Zone.`,
+                        : `${p.nome} è ora anche agente: assegna le città dalla scheda Zone.`,
                     )
                   }
                 >
