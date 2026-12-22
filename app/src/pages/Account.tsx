@@ -3,7 +3,7 @@ import { sb } from '../lib/supabase';
 import { testoErrore } from '../lib/errori';
 import { Msg } from '../lib/Msg';
 import { applicaTema, temaSalvato, type Tema } from '../lib/tema';
-import type { Config, Messaggio, Profilo } from '../lib/tipi';
+import { nomeRuolo, type Config, type Messaggio, type Profilo } from '../lib/tipi';
 
 /** Profilo dell'utente e, per l'amministratore, impostazioni generali. */
 export function Account({ profilo, onEsci, onConfig }: { profilo: Profilo; onEsci: () => void; onConfig: () => void }) {
@@ -27,7 +27,7 @@ export function Account({ profilo, onEsci, onConfig }: { profilo: Profilo; onEsc
     <>
       {profilo.ruolo === 'amministratore' && <Impostazioni onSalvato={onConfig} />}
       <div className="c">
-        <div className="row"><b>{profilo.nome}</b><span className="chip">{profilo.ruolo === 'amministratore' ? 'Amministratore' : 'Agente'}</span></div>
+        <div className="row"><b>{profilo.nome}</b><span className="chip">{nomeRuolo(profilo)}</span></div>
         <div className="m">{profilo.email}</div>
       </div>
       <div className="c">

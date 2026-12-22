@@ -5,10 +5,18 @@ export interface Profilo {
   nome: string;
   email: string;
   ruolo: Ruolo;
+  /** Solo per gli amministratori: vende anche come agente. */
+  anche_agente: boolean;
   attivo: boolean;
   capo_agente_id: string | null;
   creato_il: string;
 }
+
+/** Vero per chi vende: gli agenti e gli amministratori che sono anche agenti. */
+export const vende = (p: Pick<Profilo, 'ruolo' | 'anche_agente'>): boolean => p.ruolo === 'agente' || p.anche_agente === true;
+
+export const nomeRuolo = (p: Pick<Profilo, 'ruolo' | 'anche_agente'>): string =>
+  p.ruolo === 'agente' ? 'Agente' : vende(p) ? 'Amministratore e agente' : 'Amministratore';
 
 export interface Aliquota {
   id: number;
