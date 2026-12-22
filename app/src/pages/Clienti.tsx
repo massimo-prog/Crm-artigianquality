@@ -9,7 +9,7 @@ import type { Cliente, Messaggio, Profilo } from '../lib/tipi';
 const PAGINA = 50;
 
 /** Clienti acquisiti con un'opportunità vinta: restano al loro agente, con tutte le sedi. */
-export function Clienti({ profilo }: { profilo: Profilo }) {
+export function Clienti({ profilo, onOrdine }: { profilo: Profilo; onOrdine: (id: number) => void }) {
   const admin = profilo.ruolo === 'amministratore';
   const agenti = usaAgenti(admin);
   const [clienti, setClienti] = useState<Cliente[]>([]);
@@ -39,6 +39,12 @@ export function Clienti({ profilo }: { profilo: Profilo }) {
     return !error;
   }
 
+  async function nuovoOrdine(c: Cliente) {
+    const { data: id, error } = await sb().rpc('nuovo_ordine', { p_cliente: c.id });
+    if (error) return setMsg({ e: true, t: testoErrore(error) });
+    onOrdine(id as number);
+  }
+
   function cambiaAgente(c: Cliente, agente: string) {
     const nome = agenti.find((a) => a.id === agente)?.nome;
     if (!window.confirm(`Passare ${c.ragione_sociale} a ${nome}? Passano anche le sue opportunità aperte.`)) return;
@@ -61,6 +67,7 @@ export function Clienti({ profilo }: { profilo: Profilo }) {
               <div className="m">{luogo(s)}</div>
             </div>
           ))}
+          <button className="b" style={{ marginTop: 8 }} onClick={() => nuovoOrdine(c)}>Nuovo ordine</button>
           {admin && (
             <label className="m" style={{ marginTop: 8 }}>
               Agente

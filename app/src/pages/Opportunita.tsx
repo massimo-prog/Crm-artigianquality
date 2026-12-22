@@ -18,7 +18,7 @@ const VISTE_ADMIN: [Vista, string][] = [
 ];
 
 /** Elenco delle opportunità. La Row Level Security decide quali righe arrivano a chi. */
-export function Opportunita({ profilo, haSub }: { profilo: Profilo; haSub: boolean }) {
+export function Opportunita({ profilo, haSub, onOrdine }: { profilo: Profilo; haSub: boolean; onOrdine: (id: number) => void }) {
   const admin = profilo.ruolo === 'amministratore';
   const agenti = usaAgenti(admin);
   const viste: [Vista, string][] = admin ? VISTE_ADMIN : haSub ? [...VISTE_AGENTE, ['sub', 'Sub-agenti']] : VISTE_AGENTE;
@@ -90,6 +90,7 @@ export function Opportunita({ profilo, haSub }: { profilo: Profilo; haSub: boole
         profilo={profilo}
         agenti={agenti}
         avviso={msg}
+        onOrdine={onOrdine}
         onIndietro={(m) => { setAperta(null); setMsg(m ?? null); carica(); }}
       />
     );

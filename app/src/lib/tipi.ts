@@ -43,6 +43,8 @@ export interface ZonaStorico {
 
 export interface Config {
   email_ufficio_ordini: string | null;
+  /** Da dove partono gli ordini: un mittente verificato in Brevo. */
+  email_mittente: string | null;
   tetto_sconto: number;
   mfa_amministratore: boolean;
 }
@@ -142,9 +144,16 @@ export interface Cliente {
 
 export interface Richiesta {
   id: number;
-  tipo: 'opportunita' | 'cap' | 'cambio_agente';
+  tipo: 'opportunita' | 'cap' | 'cambio_agente' | 'sconto' | 'modifica_ordine';
   richiedente_id: string;
-  dati: Partial<DatiAttivita> & { perche?: string; azione?: { tipo: TipoAzione; note: string; quando?: string } | null };
+  ordine_id: number | null;
+  dati: Partial<DatiAttivita> & {
+    /** Per gli ordini: il cliente e le righe con lo sconto da approvare. */
+    cliente?: string;
+    righe?: Pick<RigaOrdine, 'nome' | 'peso_kg' | 'pezzi' | 'sconto' | 'imponibile'>[];
+    perche?: string;
+    azione?: { tipo: TipoAzione; note: string; quando?: string } | null;
+  };
   motivo: string;
   stato: 'in_attesa' | 'approvata' | 'rifiutata';
   nota_decisione: string | null;
@@ -152,4 +161,54 @@ export interface Richiesta {
   creata_il: string;
   richiedente: { nome: string } | null;
   cliente: { ragione_sociale: string } | null;
+}
+
+export interface Prodotto {
+  id: number;
+  nome: string;
+  peso_kg: number;
+  prezzo_kg: number;
+  attivo: boolean;
+}
+
+export type StatoOrdine = 'bozza' | 'inviato' | 'spedito' | 'fatturato';
+export const NOMI_STATO_ORDINE: Record<StatoOrdine, string> = {
+  bozza: 'Bozza',
+  inviato: 'Inviato',
+  spedito: 'Spedito',
+  fatturato: 'Fatturato',
+};
+
+/** Riga della vista ordini_elenco. */
+export interface Ordine {
+  id: number;
+  cliente_id: number;
+  agente_id: string;
+  agente_nome: string | null;
+  sede_id: number | null;
+  ragione_sociale: string;
+  partita_iva: string;
+  consegna: string | null;
+  note: string | null;
+  stato: StatoOrdine;
+  n_invii: number;
+  creato_il: string;
+  inviato_il: string | null;
+  spedito_il: string | null;
+  n_righe: number;
+  kg: number;
+  totale: number;
+  sconti_da_approvare: number;
+}
+
+export interface RigaOrdine {
+  id: number;
+  prodotto_id: number;
+  nome: string;
+  peso_kg: number;
+  prezzo_kg: number;
+  pezzi: number;
+  sconto: number;
+  sconto_approvato: number | null;
+  imponibile: number;
 }

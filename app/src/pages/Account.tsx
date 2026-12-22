@@ -53,6 +53,7 @@ export function Account({ profilo, onEsci, onConfig }: { profilo: Profilo; onEsc
 function Impostazioni({ onSalvato }: { onSalvato: () => void }) {
   const [cfg, setCfg] = useState<Config | null>(null);
   const [email, setEmail] = useState('');
+  const [mittente, setMittente] = useState('');
   const [tetto, setTetto] = useState('');
   const [msg, setMsg] = useState<Messaggio | null>(null);
 
@@ -61,7 +62,8 @@ function Impostazioni({ onSalvato }: { onSalvato: () => void }) {
       if (error) return setMsg({ e: true, t: testoErrore(error) });
       setCfg(data);
       setEmail(data?.email_ufficio_ordini ?? '');
-      setTetto(String(data?.tetto_sconto ?? 15));
+      setMittente(data?.email_mittente ?? '');
+      setTetto(String(data?.tetto_sconto ?? 15).replace('.', ','));
     });
   }, []);
 
@@ -70,7 +72,7 @@ function Impostazioni({ onSalvato }: { onSalvato: () => void }) {
     if (!(t >= 0 && t <= 100)) return setMsg({ e: true, t: 'Il tetto di sconto deve essere tra 0 e 100.' });
     const { error } = await sb()
       .from('config')
-      .update({ email_ufficio_ordini: email.trim() || null, tetto_sconto: t })
+      .update({ email_ufficio_ordini: email.trim() || null, email_mittente: mittente.trim() || null, tetto_sconto: t })
       .eq('id', true);
     setMsg(error ? { e: true, t: testoErrore(error) } : { t: 'Impostazioni salvate.' });
     if (!error) onSalvato();
@@ -82,6 +84,8 @@ function Impostazioni({ onSalvato }: { onSalvato: () => void }) {
       <b>Impostazioni generali</b>
       <label className="m" style={{ marginTop: 8 }}>Email ufficio ordini</label>
       <input type="email" placeholder="ordini@azienda.it" value={email} onChange={(e) => setEmail(e.target.value)} />
+      <label className="m">Email da cui partono gli ordini (il mittente verificato in Brevo)</label>
+      <input type="email" placeholder="commerciale@azienda.it" value={mittente} onChange={(e) => setMittente(e.target.value)} />
       <label className="m">Tetto di sconto senza approvazione (%)</label>
       <input inputMode="decimal" value={tetto} onChange={(e) => setTetto(e.target.value)} />
       <Msg m={msg} />

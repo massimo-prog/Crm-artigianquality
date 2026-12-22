@@ -21,6 +21,7 @@ e **Vercel** (pubblica l'app su un indirizzo web).
 4. Fai lo stesso, in una nuova query, con il file
    [`supabase/migrations/20261222150000_amministratore_agente.sql`](../supabase/migrations/20261222150000_amministratore_agente.sql).
 5. E ancora con [`supabase/migrations/20261222170000_fase2_opportunita.sql`](../supabase/migrations/20261222170000_fase2_opportunita.sql).
+6. E con [`supabase/migrations/20261222190000_fase3_ordini.sql`](../supabase/migrations/20261222190000_fase3_ordini.sql).
    Se Supabase avvisa che la query contiene operazioni distruttive, conferma: non cancella dati.
 
 ## 3. Chiudi le registrazioni libere
@@ -74,12 +75,31 @@ Gli account li crea solo l'amministratore dall'app.
 5. Se un amministratore vende, nella sua scheda in **Agenti** premi **Gestisci** > **Rendi anche agente**.
 6. Nella scheda **Zone** assegna i CAP, singoli o a intervalli (es. `20121-20125, 20131`). Lo stesso CAP può andare a più agenti. Per le città con più CAP usa il CAP generico (es. `40100` per tutta Bologna).
 
+## 8. Attiva l'invio degli ordini per email
+
+Serve un account gratuito su [Brevo](https://www.brevo.com) (300 email al giorno).
+
+1. In Brevo: **Settings** > **Senders, Domains, IPs** > **Senders** > **Add a sender**. Scrivi il nome e un indirizzo
+   aziendale che leggi, poi inserisci il codice di 6 cifre che arriva a quell'indirizzo.
+2. In Brevo: **Settings** > **SMTP & API** > **API Keys & MCP** > **Generate API key**. Scadenza: nessuna. Copia la chiave.
+3. In Supabase: **Edge Functions** > **Secrets**. Nome `BREVO_API_KEY`, valore la chiave. Salva. Non scriverla altrove.
+4. In Supabase: **Edge Functions** > **Deploy a new function** > **Via Editor**. Nome `invia-ordine`, codice di
+   [`supabase/functions/invia-ordine/index.ts`](../supabase/functions/invia-ordine/index.ts). Dopo il deploy, nelle
+   impostazioni della funzione disattiva **Verify JWT** (il controllo dell'accesso lo fa il database).
+5. Nell'app, **Impostazioni**: scrivi l'email dell'ufficio ordini e quella del mittente verificato in Brevo.
+6. In Brevo: **Settings** > **Security** > **Authorized IPs**. Per le **API keys** il blocco deve restare disattivato:
+   Brevo può attivarlo da solo dopo 30 giorni, e gli indirizzi di Supabase cambiano. Se gli invii falliscono con
+   "Brevo ha rifiutato l'accesso", guarda prima qui.
+
+Per far arrivare meglio le email conviene in seguito autenticare il dominio aziendale in Brevo.
+
 ---
 
 ## Per chi sviluppa
 
 - `supabase/migrations/` — schema, trigger, Row Level Security. Con la Supabase CLI: `supabase db push`.
 - `supabase/functions/gestione-utenti/` — Edge Function (crea account, reimposta password) con la chiave di servizio solo lato server.
+- `supabase/functions/invia-ordine/` — Edge Function che manda l'ordine con Brevo e ne registra l'esito.
 - `app/` — PWA React + Vite. `cp .env.example .env.local`, poi `npm install && npm run dev`.
 - `tests/db/` — test dei permessi su Postgres: `npm install && npm run test:db`
   (variabili `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD`). Lo shim `supabase_shim.sql` riproduce

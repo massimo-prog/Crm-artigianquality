@@ -10,31 +10,35 @@ import { NOMI_AZIONE, NOMI_STATO, vende, type Azione, type DatiAttivita, type Me
 type Pannello = 'modifica' | 'vinta' | 'persa' | null;
 
 /** Un'opportunità: dati, registrazione delle azioni e storico. */
-export function SchedaOpportunita({ id, profilo, agenti, avviso, onIndietro }: {
+export function SchedaOpportunita({ id, profilo, agenti, avviso, onOrdine, onIndietro }: {
   id: number;
   profilo: Profilo;
   agenti: Profilo[];
   avviso: Messaggio | null;
+  onOrdine: (id: number) => void;
   onIndietro: (m?: Messaggio) => void;
 }) {
   const admin = profilo.ruolo === 'amministratore';
   const [o, setO] = useState<Opportunita | null>(null);
   const [azioni, setAzioni] = useState<Azione[]>([]);
+  const [ordine, setOrdine] = useState<number | null>(null);
   const [msg, setMsg] = useState<Messaggio | null>(avviso);
   const [pannello, setPannello] = useState<Pannello>(null);
   const [attesa, setAttesa] = useState(false);
   const [bozza, setBozza] = useState<BozzaAzione>({ tipo: 'telefonata', quando: '', note: '' });
 
   const carica = useCallback(async () => {
-    const [r, a] = await Promise.all([
+    const [r, a, ord] = await Promise.all([
       sb().from('opportunita_elenco').select('*').eq('id', id).maybeSingle(),
       sb().from('azioni').select('id, tipo, quando, note, autore_nome').eq('opportunita_id', id).order('quando', { ascending: false }).order('id', { ascending: false }),
+      sb().from('ordini').select('id').eq('opportunita_id', id).order('id').limit(1),
     ]);
     const err = r.error ?? a.error;
     if (err) return setMsg({ e: true, t: testoErrore(err) });
     if (!r.data) return onIndietro({ e: true, t: 'Questa opportunità non è più visibile: l’ha presa un altro agente o è stata tolta.' });
     setO(r.data as Opportunita);
     setAzioni(a.data as Azione[]);
+    setOrdine(ord.data?.[0]?.id ?? null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
@@ -99,6 +103,9 @@ export function SchedaOpportunita({ id, profilo, agenti, avviso, onIndietro }: {
         {o.stato === 'nuova' && vende(profilo) && (
           <button className="b" style={{ marginTop: 8 }} disabled={attesa} onClick={() => esegui('prendi_opportunita', { p_id: id }, 'Ora è tua.').then((ok) => { if (!ok) carica(); })}>La prendo io</button>
         )}
+        {o.stato === 'vinta' && ordine !== null && (
+          <button className="b" style={{ marginTop: 8 }} onClick={() => onOrdine(ordine)}>Apri l’ordine</button>
+        )}
         {admin && aperta && (
           <label className="m" style={{ marginTop: 8 }}>
             Assegnata a
@@ -124,7 +131,7 @@ export function SchedaOpportunita({ id, profilo, agenti, avviso, onIndietro }: {
         {posso && o.stato === 'persa' && (
           <button className="b sec" style={{ marginTop: 8 }} disabled={attesa} onClick={() => esegui('riapri_opportunita', { p_id: id }, 'Opportunità riaperta.')}>Riapri</button>
         )}
-        {pannello === 'vinta' && <Vinta o={o} attesa={attesa} onSalva={(c) => esegui('segna_vinta', { p_id: id, p_cliente: c }, 'Complimenti! Il cliente è nella scheda Clienti.')} />}
+        {pannello === 'vinta' && <Vinta o={o} attesa={attesa} onSalva={(c) => esegui('segna_vinta', { p_id: id, p_cliente: c }, 'Complimenti! Il cliente è nella scheda Clienti e l’ordine è pronto da compilare.')} />}
         {pannello === 'persa' && <Persa attesa={attesa} onSalva={(m) => esegui('segna_persa', { p_id: id, p_motivo: m }, 'Segnata come persa.')} />}
         {pannello === 'modifica' && (
           <>
