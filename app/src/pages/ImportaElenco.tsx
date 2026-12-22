@@ -4,6 +4,7 @@ import { testoErrore } from '../lib/errori';
 import { Msg } from '../lib/Msg';
 import { leggiCsv, leggiFile, leggiRighe, MAX_RIGHE, type Cella, type RigaImport } from '../lib/importa';
 import type { Messaggio } from '../lib/tipi';
+import { usaTipologie } from '../lib/usaTipologie';
 
 interface Esito {
   importazione_id: string;
@@ -14,6 +15,7 @@ interface Esito {
 
 /** Amministratore: carica un elenco (Excel, CSV o incollato). Le opportunità nascono libere. */
 export function ImportaElenco({ onFatto }: { onFatto: () => void }) {
+  const tipologie = usaTipologie();
   const [da, setDa] = useState('');
   const [righe, setRighe] = useState<RigaImport[]>([]);
   const [incolla, setIncolla] = useState('');
@@ -22,7 +24,7 @@ export function ImportaElenco({ onFatto }: { onFatto: () => void }) {
   const [attesa, setAttesa] = useState(false);
 
   function prepara(tabella: Cella[][]) {
-    const r = leggiRighe(tabella);
+    const r = leggiRighe(tabella, tipologie);
     if (r.length === 0) throw new Error('L’elenco è vuoto.');
     if (r.length > MAX_RIGHE) throw new Error(`Al massimo ${MAX_RIGHE} righe per volta: questo elenco ne ha ${r.length}.`);
     setRighe(r);

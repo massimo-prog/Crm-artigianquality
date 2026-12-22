@@ -25,6 +25,12 @@ describe('leggiRighe', () => {
   test('senza titoli: nome, tipo, CAP', () => {
     expect(leggiRighe(leggiCsv('Il Borgo; Salumeria; 10122'))[0].dati).toMatchObject({ nome: 'Il Borgo', tipologia: 'salumeria', cap: '10122' });
   });
+  test('usa le categorie aggiunte dall’amministratore', () => {
+    const t = (tipo: string, nome = 'X') =>
+      leggiRighe([['Nome', 'Tipo', 'CAP'], [nome, tipo, '40100']], ['Ristorante', 'GDO', 'macelleria', 'altro'])[0].dati.tipologia;
+    expect([t('ristoranti'), t('gdo'), t('', 'Ristorante Da Ugo'), t('Macelleria'), t('Enoteca'), t('Hotel')])
+      .toEqual(['Ristorante', 'GDO', 'Ristorante', 'macelleria', 'altro', 'altro']);
+  });
   test('spiega cosa manca', () => {
     expect(() => leggiRighe([['a', 'b']])).toThrow(/Non trovo le colonne/);
     expect(() => leggiRighe([['Nome', 'Telefono'], ['A', '1']])).toThrow(/CAP/);

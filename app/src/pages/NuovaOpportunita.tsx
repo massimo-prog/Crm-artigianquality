@@ -58,7 +58,7 @@ export function NuovaOpportunita({ profilo, agenti, onCreata }: {
   return (
     <details className="c" open={aperto} onToggle={(e) => setAperto(e.currentTarget.open)}>
       <summary><b>Nuova opportunità</b></summary>
-      <CampiAttivita d={d} cambia={(x) => { setD(x); setDomanda(null); }} />
+      <CampiAttivita admin={admin} d={d} cambia={(x) => { setD(x); setDomanda(null); }} />
       <label className="m">
         A chi va
         <select value={aChi} onChange={(e) => setAChi(e.target.value)}>
