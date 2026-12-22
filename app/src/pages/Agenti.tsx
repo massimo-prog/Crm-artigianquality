@@ -7,7 +7,7 @@ import { data, oggi, perc } from '../lib/formato';
 import { nomeRuolo, vende, type Aliquota, type Messaggio, type Profilo, type Ruolo } from '../lib/tipi';
 
 /** Scheda amministratore: account degli agenti, sub-agenti e aliquote. */
-export function Agenti({ onProfilo }: { onProfilo: () => void }) {
+export function Agenti({ mioId, onProfilo }: { mioId: string; onProfilo: () => void }) {
   const [profili, setProfili] = useState<Profilo[]>([]);
   const [aliquote, setAliquote] = useState<Aliquota[]>([]);
   const [nCap, setNCap] = useState<Record<string, number>>({});
@@ -42,6 +42,18 @@ export function Agenti({ onProfilo }: { onProfilo: () => void }) {
     setMsg(error ? { e: true, t: testoErrore(error) } : { t: ok });
     carica();
     if (!error) onProfilo(); // se è il proprio profilo, aggiorna anche la scheda Impostazioni
+  }
+
+  function rendiAmministratore(p: Profilo) {
+    if (!window.confirm(
+      `Rendere ${p.nome} amministratore? Vedrà i dati di tutti e potrà modificare agenti, zone, provvigioni e impostazioni. Resta anche agente, con i suoi CAP e le sue provvigioni.`,
+    )) return;
+    aggiorna(p.id, { ruolo: 'amministratore', anche_agente: true }, `${p.nome} è ora amministratore e agente. Al prossimo accesso dovrà attivare la verifica in due passaggi.`);
+  }
+
+  function togliAmministratore(p: Profilo) {
+    if (!window.confirm(`Togliere a ${p.nome} il ruolo di amministratore? Resta agente e vedrà solo i propri dati.`)) return;
+    aggiorna(p.id, { ruolo: 'agente' }, `${p.nome} è ora solo agente.`);
   }
 
   return (
@@ -109,6 +121,12 @@ export function Agenti({ onProfilo }: { onProfilo: () => void }) {
                 >
                   {p.anche_agente ? 'Togli il ruolo di agente' : 'Rendi anche agente'}
                 </button>
+              )}
+              {p.ruolo === 'agente' && p.attivo && (
+                <button className="b sec" style={{ marginTop: 8 }} onClick={() => rendiAmministratore(p)}>Rendi amministratore</button>
+              )}
+              {p.ruolo === 'amministratore' && p.id !== mioId && (
+                <button className="b sec" style={{ marginTop: 8 }} onClick={() => togliAmministratore(p)}>Togli il ruolo di amministratore</button>
               )}
               <ReimpostaPassword profilo={p} onFatto={setMsg} />
               <button

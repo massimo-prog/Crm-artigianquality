@@ -104,7 +104,7 @@ export function App() {
               <button key={k} className={corrente === k ? 'on' : ''} onClick={() => setTab(k)}>{n}</button>
             ))}
           </nav>
-          {corrente === 'agenti' && <Agenti onProfilo={() => carica(session)} />}
+          {corrente === 'agenti' && <Agenti mioId={profilo.id} onProfilo={() => carica(session)} />}
           {corrente === 'zone' && <Zone />}
           {corrente === 'miezone' && <LeMieZone profilo={profilo} />}
           {corrente === 'account' && <Account profilo={profilo} onEsci={esci} onConfig={() => carica(session)} />}

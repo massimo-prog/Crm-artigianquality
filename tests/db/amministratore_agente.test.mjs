@@ -104,6 +104,31 @@ describe('Amministratore che è anche agente', () => {
     assert.equal((await t.sql('select * from zone_cap where agente_id = $1', [rossi])).rowCount, 1);
   });
 
+  test('un sub-agente diventa amministratore e torna agente senza perdere CAP, aliquote e capo', async () => {
+    const neri = await t.creaUtente({ nome: 'Anna Neri', capo: verdi });
+    await t.come(admin, 'select assegna_cap($1, $2)', [neri, '40050']);
+    const foto = async () => ({
+      capo: (await t.sql('select capo_agente_id from profili where id = $1', [neri])).rows,
+      cap: (await t.sql('select cap from zone_cap where agente_id = $1', [neri])).rows,
+      aliquote: await aliquoteDi(neri),
+    });
+    const prima = await foto();
+    const isAdmin = async (aal) => (await t.come(neri, 'select is_admin() as a', [], { aal })).rows[0].a;
+
+    // Un agente non può farlo da solo.
+    await t.come(neri, `update profili set ruolo = 'amministratore', anche_agente = true where id = $1`, [neri]);
+    assert.equal(await isAdmin('aal2'), false);
+
+    await t.come(admin, `update profili set ruolo = 'amministratore', anche_agente = true where id = $1`, [neri]);
+    assert.deepEqual(await foto(), prima);
+    assert.equal(await isAdmin('aal2'), true);
+    assert.equal(await isAdmin('aal1'), false, 'serve la verifica in due passaggi');
+
+    await t.come(admin, `update profili set ruolo = 'agente' where id = $1`, [neri]);
+    assert.deepEqual(await foto(), prima);
+    assert.equal(await isAdmin('aal2'), false);
+  });
+
   test('eseguire la migrazione una seconda volta non cambia i dati', async () => {
     const foto = async () => ({
       p: (await t.sql('select * from profili order by id')).rows,
