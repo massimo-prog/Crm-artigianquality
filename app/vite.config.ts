@@ -7,6 +7,7 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
+      injectRegister: false, // lo registra src/lib/aggiornamento.ts
       includeAssets: ['apple-touch-icon.png', 'favicon.svg'],
       manifest: {
         name: 'Rete commerciale Artigianquality',
@@ -27,6 +28,9 @@ export default defineConfig({
         // I dati arrivano sempre da Supabase: in cache solo i file dell'app.
         navigateFallback: '/index.html',
         runtimeCaching: [],
+        // La versione nuova si attiva subito, senza aspettare che si chiudano le schede aperte.
+        skipWaiting: true,
+        clientsClaim: true,
       },
     }),
   ],

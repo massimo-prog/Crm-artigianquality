@@ -21,10 +21,10 @@ export function LeMieZone({ profilo }: { profilo: Profilo }) {
 
   useEffect(() => {
     (async () => {
-      // Il filtro serve all'amministratore che è anche agente: lui può leggere le righe di tutti.
+      // La Row Level Security restituisce solo le righe di questo agente.
       const [z, a, s] = await Promise.all([
-        sb().from('zone_cap').select('cap, agente_id, assegnato_il').eq('agente_id', profilo.id).order('cap'),
-        sb().from('aliquote_correnti').select('*').eq('agente_id', profilo.id).maybeSingle(),
+        sb().from('zone_cap').select('cap, agente_id, assegnato_il').order('cap'),
+        sb().from('aliquote_correnti').select('*').maybeSingle(),
         sb().from('profili').select('*').eq('capo_agente_id', profilo.id).order('nome'),
       ]);
       const err = z.error ?? a.error ?? s.error;
@@ -60,9 +60,7 @@ export function LeMieZone({ profilo }: { profilo: Profilo }) {
           {zone.length ? zone.map((z) => <span className="chip" key={z.cap}>{z.cap}{luogo(z.cap)}</span>) : <span className="m">Nessuna zona assegnata</span>}
         </div>
         <p className="m" style={{ margin: '8px 0 0' }}>
-          {profilo.ruolo === 'amministratore'
-            ? 'Questi sono i CAP in cui vendi. Puoi cambiarli dalla scheda Zone.'
-            : 'Questi sono i CAP che ti ha assegnato l’amministratore. Per averne altri chiedili a lui.'}
+          Questi sono i CAP che ti ha assegnato l’amministratore. Per averne altri chiedili a lui.
         </p>
       </div>
       {aliquota && (

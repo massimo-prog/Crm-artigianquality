@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { attivaAggiornamenti } from './lib/aggiornamento';
 import { applicaTema } from './lib/tema';
 import './styles.css';
 
@@ -10,3 +11,4 @@ createRoot(document.getElementById('root')!).render(
     <App />
   </StrictMode>,
 );
+if (import.meta.env.PROD) attivaAggiornamenti();
