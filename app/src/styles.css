@@ -39,3 +39,20 @@ details>summary{margin-bottom:4px}
 .center{min-height:70vh;display:flex;flex-direction:column;justify-content:center}
 .qr{display:block;margin:8px auto;width:180px;height:180px;background:#fff;border-radius:8px;padding:6px}
 code{font-size:12px;word-break:break-all}
+
+/* Fase 2: opportunità, storico, clienti, richieste */
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.seg button{flex:1 0 auto;padding:9px 10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:8px;font:inherit;font-size:13px;font-weight:600}
+.seg button.on{background:var(--acbg);border-color:var(--ac)}
+.apri{display:flex;flex-direction:column;gap:2px;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left}
+.apri .row{width:100%}
+.row .chip{flex:0 0 auto}
+.st-persa{background:var(--erbg);color:var(--er)}
+.st-nuova{background:none;border:1px solid var(--ac);color:var(--ac)}
+.st-vinta{background:var(--ac);color:#fff}
+a.b{display:block;text-align:center;text-decoration:none}
+.passo{padding:8px 0;border-bottom:1px solid var(--bd)}
+.passo:last-child{border-bottom:0;padding-bottom:0}
+.azione{border-left:3px solid var(--ac);padding-left:10px}
+.nota{white-space:pre-wrap;overflow-wrap:anywhere}
+textarea{resize:vertical}

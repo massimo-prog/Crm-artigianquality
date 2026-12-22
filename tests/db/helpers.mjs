@@ -70,6 +70,13 @@ export async function creaDatabase() {
       return id;
     },
 
+    /** Una seconda connessione allo stesso database, per provare due utenti nello stesso istante. */
+    async altraConnessione() {
+      const c = new pg.Client({ ...base, database: nome });
+      await c.connect();
+      return c;
+    },
+
     async chiudi() {
       await db.end();
       const a = new pg.Client({ ...base, database: 'postgres' });
