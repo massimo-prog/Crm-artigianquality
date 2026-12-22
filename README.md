@@ -25,7 +25,8 @@ ordini e provvigioni sul fatturato emesso. Supabase (regione UE) + web app insta
   Il capo agente vede il profilo dei suoi sub-agenti.
 - **Solo l'amministratore** modifica profili, zone, aliquote e configurazione, e solo dopo la verifica in due passaggi.
 - **Un amministratore può essere anche agente** con lo stesso account (`profili.anche_agente`): ha le sue zone,
-  aliquote e sub-agenti. Si attiva da Agenti > Gestisci > "Rendi anche agente".
+  aliquote e sub-agenti. Si attiva da Agenti > Gestisci > "Rendi anche agente"; un agente si promuove da
+  Agenti > Gestisci > "Rendi amministratore" e resta anche agente.
 - **Storico**: `zone_storico` (chi ha avuto ogni CAP e quando) e `audit_log` (ogni modifica, non cancellabile), scritti dal database.
 
 Come metterla online: [docs/SETUP.md](docs/SETUP.md).
