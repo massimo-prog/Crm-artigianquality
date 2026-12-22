@@ -8,6 +8,9 @@ import { Agenti } from './pages/Agenti';
 import { Zone } from './pages/Zone';
 import { LeMieZone } from './pages/LeMieZone';
 import { Account } from './pages/Account';
+import { Opportunita } from './pages/Opportunita';
+import { Clienti } from './pages/Clienti';
+import { Richieste } from './pages/Richieste';
 
 type Stato =
   | { k: 'caricamento' }
@@ -15,12 +18,13 @@ type Stato =
   | { k: 'senza-profilo' }
   | { k: 'disattivato' }
   | { k: 'mfa'; profilo: Profilo }
-  | { k: 'dentro'; profilo: Profilo; config: Config | null };
+  | { k: 'dentro'; profilo: Profilo; config: Config | null; haSub: boolean };
 
 export function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [stato, setStato] = useState<Stato>({ k: 'caricamento' });
   const [tab, setTab] = useState<string>('');
+  const [inAttesa, setInAttesa] = useState(0);
 
   const carica = useCallback(async (s: Session | null) => {
     if (!supabase) return;
@@ -33,8 +37,20 @@ export function App() {
       const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
       if (aal?.currentLevel !== 'aal2') return setStato({ k: 'mfa', profilo });
     }
-    setStato({ k: 'dentro', profilo, config: config ?? null });
+    const { count } = await supabase.from('profili').select('id', { count: 'exact', head: true }).eq('capo_agente_id', profilo.id);
+    setStato({ k: 'dentro', profilo, config: config ?? null, haSub: (count ?? 0) > 0 });
   }, []);
+
+  // Quante richieste aspettano l'amministratore: il numero accanto alla scheda.
+  const contaRichieste = useCallback(async () => {
+    if (!supabase) return;
+    const { count } = await supabase.from('richieste').select('id', { count: 'exact', head: true }).eq('stato', 'in_attesa');
+    setInAttesa(count ?? 0);
+  }, []);
+  const adminDentro = stato.k === 'dentro' && stato.profilo.ruolo === 'amministratore';
+  useEffect(() => {
+    if (adminDentro) contaRichieste();
+  }, [adminDentro, tab, contaRichieste]);
 
   useEffect(() => {
     if (!supabase) return;
@@ -94,8 +110,8 @@ export function App() {
       const { profilo } = stato;
       const admin = profilo.ruolo === 'amministratore';
       const T: [string, string][] = admin
-        ? [['agenti', 'Agenti'], ['zone', 'Zone'], ['account', 'Impostazioni']]
-        : [['miezone', 'Le mie zone'], ['account', 'Profilo']];
+        ? [['opportunita', 'Opportunità'], ['clienti', 'Clienti'], ['richieste', inAttesa ? `Richieste (${inAttesa})` : 'Richieste'], ['agenti', 'Agenti'], ['zone', 'Zone'], ['account', 'Impostazioni']]
+        : [['opportunita', 'Opportunità'], ['clienti', 'Clienti'], ['richieste', 'Richieste'], ['miezone', 'Le mie zone'], ['account', 'Profilo']];
       const corrente = T.some((t) => t[0] === tab) ? tab : T[0][0];
       return (
         <Guscio>
@@ -104,6 +120,9 @@ export function App() {
               <button key={k} className={corrente === k ? 'on' : ''} onClick={() => setTab(k)}>{n}</button>
             ))}
           </nav>
+          {corrente === 'opportunita' && <Opportunita profilo={profilo} haSub={stato.haSub} />}
+          {corrente === 'clienti' && <Clienti profilo={profilo} />}
+          {corrente === 'richieste' && <Richieste profilo={profilo} onDecisa={contaRichieste} />}
           {corrente === 'agenti' && <Agenti mioId={profilo.id} onProfilo={() => carica(session)} />}
           {corrente === 'zone' && <Zone />}
           {corrente === 'miezone' && <LeMieZone profilo={profilo} />}

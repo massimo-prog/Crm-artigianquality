@@ -20,6 +20,8 @@ e **Vercel** (pubblica l'app su un indirizzo web).
 3. Premi **Run**. Deve comparire "Success. No rows returned".
 4. Fai lo stesso, in una nuova query, con il file
    [`supabase/migrations/20261222150000_amministratore_agente.sql`](../supabase/migrations/20261222150000_amministratore_agente.sql).
+5. E ancora con [`supabase/migrations/20261222170000_fase2_opportunita.sql`](../supabase/migrations/20261222170000_fase2_opportunita.sql).
+   Se Supabase avvisa che la query contiene operazioni distruttive, conferma: non cancella dati.
 
 ## 3. Chiudi le registrazioni libere
 

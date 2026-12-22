@@ -1,7 +1,7 @@
 # CRM rete commerciale Artigianquality
 
-Gestione della rete commerciale: agenti con zone esclusive per CAP, opportunità, trattative,
-ordini e provvigioni sul fatturato emesso. Supabase (regione UE) + web app installabile (PWA) in React.
+Gestione della rete commerciale: agenti con zone per CAP, opportunità con storico delle azioni,
+clienti, ordini e provvigioni sul fatturato emesso. Supabase (regione UE) + web app installabile (PWA) in React.
 
 ![Schermate della fase 1](docs/img/schermate-fase1.png)
 
@@ -9,8 +9,8 @@ ordini e provvigioni sul fatturato emesso. Supabase (regione UE) + web app insta
 
 | Fase | Contenuto | Stato |
 | --- | --- | --- |
-| 1. Base | Login, ruoli, permessi per riga, agenti, zone CAP | In revisione |
-| 2. Pipeline | Opportunità, contatti, trattative, clienti, richieste | Da fare |
+| 1. Base | Login, ruoli, permessi per riga, agenti, zone CAP | Online |
+| 2. Opportunità | Opportunità, storico azioni, importazione, clienti, richieste | In revisione |
 | 3. Ordini | Listino, modulo d'ordine, invio email | Da fare |
 | 4. Fatture e provvigioni | Importazione, vista provvigioni, estratti | Da fare |
 
@@ -28,6 +28,20 @@ ordini e provvigioni sul fatturato emesso. Supabase (regione UE) + web app insta
   aliquote e sub-agenti. Si attiva da Agenti > Gestisci > "Rendi anche agente"; un agente si promuove da
   Agenti > Gestisci > "Rendi amministratore" e resta anche agente.
 - **Storico**: `zone_storico` (chi ha avuto ogni CAP e quando) e `audit_log` (ogni modifica, non cancellabile), scritti dal database.
+
+## Fase 2 in breve
+
+- **Niente trattative separate** (scelta del 22/12/2026, la specifica le prevedeva): c'è solo l'opportunità,
+  `nuova` (libera) → `assegnata` → `vinta` o `persa`. Una persa si può riaprire.
+- **Chi la segue**: l'agente la inserisce e se la assegna; se è importata o lasciata libera, la vedono gli agenti
+  che coprono quel CAP e la prende uno solo (`prendi_opportunita`). L'amministratore può sempre riassegnarla.
+- **Storico**: ogni telefonata, visita o email ha una nota obbligatoria. Lo storico non si modifica e segue
+  l'opportunità se cambia agente.
+- **Importazione** da Excel, CSV o testo incollato (solo amministratore), con doppioni ed errori segnalati.
+- **Vinta** crea il cliente (partita IVA obbligatoria) o aggiunge una sede a un cliente dello stesso agente.
+- **Richieste**: opportunità fuori zona o già seguite, nuovi CAP, cambio agente di un cliente.
+- L'app legge le tabelle (Row Level Security) e scrive solo con le funzioni di
+  `supabase/migrations/20261222170000_fase2_opportunita.sql`.
 
 Come metterla online: [docs/SETUP.md](docs/SETUP.md).
 
