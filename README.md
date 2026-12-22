@@ -10,8 +10,8 @@ clienti, ordini e provvigioni sul fatturato emesso. Supabase (regione UE) + web 
 | Fase | Contenuto | Stato |
 | --- | --- | --- |
 | 1. Base | Login, ruoli, permessi per riga, agenti, zone CAP | Online |
-| 2. Opportunità | Opportunità, storico azioni, importazione, clienti, richieste | In revisione |
-| 3. Ordini | Listino, modulo d'ordine, invio email | Da fare |
+| 2. Opportunità | Opportunità, storico azioni, importazione, clienti, richieste | Online |
+| 3. Ordini | Listino, modulo d'ordine, invio email | In revisione |
 | 4. Fatture e provvigioni | Importazione, vista provvigioni, estratti | Da fare |
 
 ## Fase 1 in breve
@@ -43,11 +43,23 @@ clienti, ordini e provvigioni sul fatturato emesso. Supabase (regione UE) + web 
 - L'app legge le tabelle (Row Level Security) e scrive solo con le funzioni di
   `supabase/migrations/20261222170000_fase2_opportunita.sql`.
 
+## Fase 3 in breve
+
+- **Listino**: 9 prodotti in 3 formati (la specifica ne prevedeva 7), prezzi al kg senza IVA. Si cambia da Ordini > Listino.
+- **Si ordina a pezzi**: peso e imponibile sono stimati (pezzi × peso del formato × prezzo × sconto); il peso esatto è in fattura.
+  Il prezzo si copia sulla riga, quindi un cambio di listino non tocca gli ordini esistenti.
+- **Stati**: `bozza` → `inviato` → `spedito` → `fatturato`. La bozza nasce da un'opportunità vinta o da Clienti > Nuovo ordine.
+- **Invio**: la funzione `invia-ordine` manda l'email con Brevo, agente in copia. L'ordine diventa `inviato` solo se
+  Brevo accetta l'email; da lì il database rifiuta ogni modifica finché l'amministratore non lo riapre.
+- **Sconti oltre il tetto** (15%, in Impostazioni): l'invio è bloccato finché l'amministratore non approva la richiesta.
+- Regole e permessi: `supabase/migrations/20261222190000_fase3_ordini.sql`.
+
 Come metterla online: [docs/SETUP.md](docs/SETUP.md).
 
 ## Test
 
 ```bash
 npm install && npm run test:db        # permessi e regole del database (Postgres)
+npm run test:funzioni                 # invio dell'ordine, con Brevo simulato
 cd app && npm install && npm test     # app
 ```

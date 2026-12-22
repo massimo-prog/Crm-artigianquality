@@ -10,6 +10,7 @@ import { LeMieZone } from './pages/LeMieZone';
 import { Account } from './pages/Account';
 import { Opportunita } from './pages/Opportunita';
 import { Clienti } from './pages/Clienti';
+import { Ordini } from './pages/Ordini';
 import { Richieste } from './pages/Richieste';
 
 type Stato =
@@ -24,6 +25,7 @@ export function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [stato, setStato] = useState<Stato>({ k: 'caricamento' });
   const [tab, setTab] = useState<string>('');
+  const [ordine, setOrdine] = useState<number | null>(null);
   const [inAttesa, setInAttesa] = useState(0);
 
   const carica = useCallback(async (s: Session | null) => {
@@ -110,19 +112,21 @@ export function App() {
       const { profilo } = stato;
       const admin = profilo.ruolo === 'amministratore';
       const T: [string, string][] = admin
-        ? [['opportunita', 'Opportunità'], ['clienti', 'Clienti'], ['richieste', inAttesa ? `Richieste (${inAttesa})` : 'Richieste'], ['agenti', 'Agenti'], ['zone', 'Zone'], ['account', 'Impostazioni']]
-        : [['opportunita', 'Opportunità'], ['clienti', 'Clienti'], ['richieste', 'Richieste'], ['miezone', 'Le mie zone'], ['account', 'Profilo']];
+        ? [['opportunita', 'Opportunità'], ['ordini', 'Ordini'], ['clienti', 'Clienti'], ['richieste', inAttesa ? `Richieste (${inAttesa})` : 'Richieste'], ['agenti', 'Agenti'], ['zone', 'Zone'], ['account', 'Impostazioni']]
+        : [['opportunita', 'Opportunità'], ['ordini', 'Ordini'], ['clienti', 'Clienti'], ['richieste', 'Richieste'], ['miezone', 'Le mie zone'], ['account', 'Profilo']];
       const corrente = T.some((t) => t[0] === tab) ? tab : T[0][0];
+      const apriOrdine = (id: number) => { setOrdine(id); setTab('ordini'); };
       return (
         <Guscio>
           <nav>
             {T.map(([k, n]) => (
-              <button key={k} className={corrente === k ? 'on' : ''} onClick={() => setTab(k)}>{n}</button>
+              <button key={k} className={corrente === k ? 'on' : ''} onClick={() => { setOrdine(null); setTab(k); }}>{n}</button>
             ))}
           </nav>
-          {corrente === 'opportunita' && <Opportunita profilo={profilo} haSub={stato.haSub} />}
-          {corrente === 'clienti' && <Clienti profilo={profilo} />}
-          {corrente === 'richieste' && <Richieste profilo={profilo} onDecisa={contaRichieste} />}
+          {corrente === 'opportunita' && <Opportunita profilo={profilo} haSub={stato.haSub} onOrdine={apriOrdine} />}
+          {corrente === 'ordini' && <Ordini profilo={profilo} config={stato.config} aperto={ordine} onApri={setOrdine} />}
+          {corrente === 'clienti' && <Clienti profilo={profilo} onOrdine={apriOrdine} />}
+          {corrente === 'richieste' && <Richieste profilo={profilo} onDecisa={contaRichieste} onOrdine={apriOrdine} />}
           {corrente === 'agenti' && <Agenti mioId={profilo.id} onProfilo={() => carica(session)} />}
           {corrente === 'zone' && <Zone />}
           {corrente === 'miezone' && <LeMieZone profilo={profilo} />}

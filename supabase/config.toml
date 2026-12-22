@@ -11,3 +11,7 @@ verify_enabled = true
 
 [functions.gestione-utenti]
 verify_jwt = true
+
+# I controlli li fa la funzione stessa: il progetto usa le nuove chiavi di firma ES256.
+[functions.invia-ordine]
+verify_jwt = false

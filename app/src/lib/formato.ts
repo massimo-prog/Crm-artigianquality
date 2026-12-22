@@ -15,3 +15,7 @@ export const adessoLocale = () => {
 /** "Via Roma 1, 40033 Casalecchio (BO)" con le sole parti presenti. */
 export const luogo = (x: { indirizzo?: string | null; cap?: string | null; comune?: string | null; provincia?: string | null }) =>
   [x.indirizzo, [x.cap, x.comune, x.provincia && `(${x.provincia})`].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+export const euro2 = (n: number) => Number(n).toLocaleString('it-IT', { style: 'currency', currency: 'EUR' });
+export const kg = (n: number) => `${Number(n).toLocaleString('it-IT', { maximumFractionDigits: 3 })} kg`;
+/** "Mortadella Classica 13 kg" */
+export const nomeProdotto = (p: { nome: string; peso_kg: number }) => `${p.nome} ${kg(p.peso_kg)}`;
