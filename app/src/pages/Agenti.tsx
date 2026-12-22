@@ -4,10 +4,10 @@ import { testoErrore } from '../lib/errori';
 import { Msg } from '../lib/Msg';
 import { gestioneUtenti, passwordProvvisoria } from '../lib/funzioni';
 import { data, oggi, perc } from '../lib/formato';
-import type { Aliquota, Messaggio, Profilo, Ruolo } from '../lib/tipi';
+import { nomeRuolo, vende, type Aliquota, type Messaggio, type Profilo, type Ruolo } from '../lib/tipi';
 
 /** Scheda amministratore: account degli agenti, sub-agenti e aliquote. */
-export function Agenti() {
+export function Agenti({ onProfilo }: { onProfilo: () => void }) {
   const [profili, setProfili] = useState<Profilo[]>([]);
   const [aliquote, setAliquote] = useState<Aliquota[]>([]);
   const [nCap, setNCap] = useState<Record<string, number>>({});
@@ -33,20 +33,22 @@ export function Agenti() {
     carica();
   }, [carica]);
 
-  const agenti = profili.filter((p) => p.ruolo === 'agente');
+  const agenti = profili.filter(vende);
+  const nAdmin = profili.filter((p) => p.ruolo === 'amministratore').length;
   const nome = (id: string | null) => profili.find((p) => p.id === id)?.nome ?? '';
 
   async function aggiorna(id: string, campi: Partial<Profilo>, ok: string) {
     const { error } = await sb().from('profili').update(campi).eq('id', id);
     setMsg(error ? { e: true, t: testoErrore(error) } : { t: ok });
     carica();
+    if (!error) onProfilo(); // se è il proprio profilo, aggiorna anche le schede in alto
   }
 
   return (
     <>
       <Msg m={msg} />
       <NuovoAgente agenti={agenti} onCreato={(t) => { setMsg({ t }); carica(); }} onErrore={(t) => setMsg({ e: true, t })} />
-      <p className="m">{agenti.length} agenti · {profili.length - agenti.length === 1 ? '1 amministratore' : `${profili.length - agenti.length} amministratori`}</p>
+      <p className="m">{agenti.length} agenti · {nAdmin === 1 ? '1 amministratore' : `${nAdmin} amministratori`}</p>
       {profili.map((p) => {
         const storia = aliquote.filter((a) => a.agente_id === p.id);
         const inVigore = storia.find((a) => a.valida_dal <= oggi());
@@ -56,12 +58,12 @@ export function Agenti() {
             <div className="row">
               <b>{p.nome}</b>
               <span className={'chip' + (p.attivo ? '' : ' off')}>
-                {p.ruolo === 'amministratore' ? 'Amministratore' : p.capo_agente_id ? 'Sub-agente' : haSub ? 'Capo agente' : 'Agente'}
+                {p.ruolo === 'amministratore' ? nomeRuolo(p) : p.capo_agente_id ? 'Sub-agente' : haSub ? 'Capo agente' : 'Agente'}
                 {p.attivo ? '' : ' · disattivato'}
               </span>
             </div>
             <div className="m">{p.email}</div>
-            {p.ruolo === 'agente' && (
+            {vende(p) && (
               <>
                 <div className="m">
                   {nCap[p.id] ?? 0} CAP
@@ -88,8 +90,25 @@ export function Agenti() {
             )}
             <details open={aperto === p.id} onToggle={(e) => (e.currentTarget.open ? setAperto(p.id) : aperto === p.id && setAperto(null))} style={{ marginTop: 8 }}>
               <summary className="m">Gestisci</summary>
-              {p.ruolo === 'agente' && (
+              {vende(p) && (
                 <NuovaAliquota agente={p} storia={storia} onFatto={(m) => { setMsg(m); carica(); }} />
+              )}
+              {p.ruolo === 'amministratore' && (
+                <button
+                  className="b sec"
+                  style={{ marginTop: 8 }}
+                  onClick={() =>
+                    aggiorna(
+                      p.id,
+                      { anche_agente: !p.anche_agente },
+                      p.anche_agente
+                        ? `${p.nome} è ora solo amministratore.`
+                        : `${p.nome} è ora anche agente: assegna i CAP dalla scheda Zone.`,
+                    )
+                  }
+                >
+                  {p.anche_agente ? 'Togli il ruolo di agente' : 'Rendi anche agente'}
+                </button>
               )}
               <ReimpostaPassword profilo={p} onFatto={setMsg} />
               <button

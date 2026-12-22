@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from './lib/supabase';
-import type { Config, Profilo } from './lib/tipi';
+import { vende, type Config, type Profilo } from './lib/tipi';
 import { Login } from './pages/Login';
 import { Mfa } from './pages/Mfa';
 import { Agenti } from './pages/Agenti';
@@ -94,7 +94,12 @@ export function App() {
       const { profilo } = stato;
       const admin = profilo.ruolo === 'amministratore';
       const T: [string, string][] = admin
-        ? [['agenti', 'Agenti'], ['zone', 'Zone'], ['account', 'Impostazioni']]
+        ? [
+            ['agenti', 'Agenti'],
+            ['zone', 'Zone'],
+            ...(vende(profilo) ? [['miezone', 'Le mie zone'] as [string, string]] : []),
+            ['account', 'Impostazioni'],
+          ]
         : [['miezone', 'Le mie zone'], ['account', 'Profilo']];
       const corrente = T.some((t) => t[0] === tab) ? tab : T[0][0];
       return (
@@ -104,7 +109,7 @@ export function App() {
               <button key={k} className={corrente === k ? 'on' : ''} onClick={() => setTab(k)}>{n}</button>
             ))}
           </nav>
-          {corrente === 'agenti' && <Agenti />}
+          {corrente === 'agenti' && <Agenti onProfilo={() => carica(session)} />}
           {corrente === 'zone' && <Zone />}
           {corrente === 'miezone' && <LeMieZone profilo={profilo} />}
           {corrente === 'account' && <Account profilo={profilo} onEsci={esci} onConfig={() => carica(session)} />}

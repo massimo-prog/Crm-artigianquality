@@ -18,6 +18,8 @@ e **Vercel** (pubblica l'app su un indirizzo web).
 2. Apri il file [`supabase/migrations/20261221120000_fase1_base.sql`](../supabase/migrations/20261221120000_fase1_base.sql),
    copia tutto il contenuto e incollalo nell'editor.
 3. Premi **Run**. Deve comparire "Success. No rows returned".
+4. Fai lo stesso, in una nuova query, con il file
+   [`supabase/migrations/20261222150000_amministratore_agente.sql`](../supabase/migrations/20261222150000_amministratore_agente.sql).
 
 ## 3. Chiudi le registrazioni libere
 
@@ -67,7 +69,8 @@ Gli account li crea solo l'amministratore dall'app.
    (Password di iPhone, Google Authenticator o Microsoft Authenticator) e scrivi il codice a 6 cifre.
 3. Per installarla come app: su iPhone tocca **Condividi** > **Aggiungi alla schermata Home**.
 4. Nella scheda **Agenti** crea gli agenti: l'app propone una password provvisoria da comunicare a ciascuno.
-5. Nella scheda **Zone** assegna i CAP, singoli o a intervalli (es. `20121-20125, 20131`). Lo stesso CAP può andare a più agenti. Per le città con più CAP usa il CAP generico (es. `40100` per tutta Bologna).
+5. Se un amministratore vende, nella sua scheda in **Agenti** premi **Gestisci** > **Rendi anche agente**.
+6. Nella scheda **Zone** assegna i CAP, singoli o a intervalli (es. `20121-20125, 20131`). Lo stesso CAP può andare a più agenti. Per le città con più CAP usa il CAP generico (es. `40100` per tutta Bologna).
 
 ---
 

@@ -4,7 +4,7 @@ import { testoErrore } from '../lib/errori';
 import { Msg } from '../lib/Msg';
 import { espandiCap, MAX_CAP } from '../lib/cap';
 import { dataOra } from '../lib/formato';
-import type { Messaggio, Profilo, ZonaCap, ZonaStorico } from '../lib/tipi';
+import { vende, type Messaggio, type Profilo, type ZonaCap, type ZonaStorico } from '../lib/tipi';
 
 /** Scheda amministratore: assegnazione dei CAP (senza esclusiva: un CAP può avere più agenti). */
 export function Zone() {
@@ -18,13 +18,13 @@ export function Zone() {
 
   const carica = useCallback(async () => {
     const [p, z, g] = await Promise.all([
-      sb().from('profili').select('*').eq('ruolo', 'agente').order('nome'),
+      sb().from('profili').select('*').order('nome'),
       sb().from('zone_cap').select('cap, agente_id, assegnato_il').order('cap'),
       sb().from('cap_generici').select('cap, comune'),
     ]);
     const err = p.error ?? z.error ?? g.error;
     if (err) return setMsg({ e: true, t: testoErrore(err) });
-    setAgenti(p.data as Profilo[]);
+    setAgenti((p.data as Profilo[]).filter(vende));
     setZone(z.data as ZonaCap[]);
     setCitta(Object.fromEntries((g.data as { cap: string; comune: string }[]).map((r) => [r.cap, r.comune])));
   }, []);
