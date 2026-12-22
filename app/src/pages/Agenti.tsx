@@ -41,7 +41,7 @@ export function Agenti({ onProfilo }: { onProfilo: () => void }) {
     const { error } = await sb().from('profili').update(campi).eq('id', id);
     setMsg(error ? { e: true, t: testoErrore(error) } : { t: ok });
     carica();
-    if (!error) onProfilo(); // se è il proprio profilo, aggiorna anche le schede in alto
+    if (!error) onProfilo(); // se è il proprio profilo, aggiorna anche la scheda Impostazioni
   }
 
   return (
