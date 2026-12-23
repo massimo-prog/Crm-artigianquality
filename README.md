@@ -15,6 +15,7 @@ clienti, ordini e provvigioni sul fatturato emesso. Supabase (regione UE) + web 
 | Logistica e fatturato | Ruolo logistica, spedizione con fattura, obiettivi degli agenti | Online |
 | 4. Provvigioni | Provvigioni del mese, con le fatture che le compongono | Pronta |
 | 5. Ricerca clienti | Negozi da OpenStreetMap da trasformare in opportunità | Pronta |
+| Agenda | Prossimo passo di opportunità e clienti, clienti da risentire, opportunità ferme | Pronta |
 | 4. Fatture | Importazione da TeamSystem, esportazione per la liquidazione | Da fare |
 
 ## Fase 1 in breve
@@ -77,6 +78,18 @@ clienti, ordini e provvigioni sul fatturato emesso. Supabase (regione UE) + web 
   Più ordini nello stesso giorno valgono come un solo acquisto per il tempo di riacquisto. Importi stimati, senza IVA.
 - **Agenti > Lavoro** (solo amministratore): opportunità in corso, clienti e ordini di ogni agente (`lavoro_agenti`).
   Un ordine resta all'agente che l'ha fatto, anche se il cliente passa a un altro.
+
+## Agenda e clienti da risentire
+
+- **Prossimo passo** (`promemoria`): uno solo per opportunità assegnata o cliente, con data e cosa fare. Si fissa registrando
+  un'azione, dalla scheda o da Clienti. Si vede nell'app: non partono email né notifiche.
+- **Si chiude da solo** con un'azione registrata, o un ordine inviato, dal suo giorno in poi, e quando l'opportunità è vinta,
+  persa o torna libera. Se cambia l'agente, passa al nuovo.
+- **Clienti da risentire** (`clienti_elenco.da_risentire`): dall'ultimo ordine è passato il tempo medio di riacquisto più un
+  margine di un quinto, almeno 7 giorni. Serve il secondo ordine. Un promemoria toglie il cliente dall'elenco.
+- **Opportunità ferme**: assegnate, senza novità da 14 giorni (si può cambiare) e senza un prossimo passo da oggi in poi.
+- **Chi vede cosa**: ogni agente i propri, col numero accanto ad Agenda; l'amministratore tutti, o un agente alla volta.
+- Regole e permessi: `supabase/migrations/20261223180000_agenda.sql`.
 
 ## Logistica, fatturato e obiettivi
 

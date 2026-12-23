@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { sb } from '../lib/supabase';
 import { testoErrore } from '../lib/errori';
 import { Msg } from '../lib/Msg';
-import { data, luogo, maiuscola } from '../lib/formato';
+import { data, giornoVicino, luogo, maiuscola, oggi } from '../lib/formato';
 import { usaAgenti } from '../lib/usaAgenti';
 import { NOMI_STATO, vende, type Messaggio, type Opportunita as Opp, type Profilo } from '../lib/tipi';
 import { NuovaOpportunita } from './NuovaOpportunita';
@@ -136,6 +136,7 @@ export function Opportunita({ profilo, haSub, onOrdine }: { profilo: Profilo; ha
                 {o.n_azioni === 0 ? 'Nessuna azione registrata' : `${o.n_azioni} ${o.n_azioni === 1 ? 'azione' : 'azioni'}, ultima il ${data(o.ultima_azione)}`}
               </span>
             )}
+            {o.passo_il && <span className={o.passo_il < oggi() ? 'tag' : 'm'}>Prossimo passo: {giornoVicino(o.passo_il)}, {o.passo}</span>}
           </button>
           {o.stato === 'nuova' && vende(profilo) && (
             <button className="b" style={{ marginTop: 8 }} onClick={() => prendi(o)}>La prendo io</button>

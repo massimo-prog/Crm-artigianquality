@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from './lib/supabase';
 import type { Config, Profilo } from './lib/tipi';
+import { oggi } from './lib/formato';
 import logo from './logo.svg';
 import { Login } from './pages/Login';
 import { Mfa } from './pages/Mfa';
@@ -9,6 +10,7 @@ import { Agenti } from './pages/Agenti';
 import { Zone } from './pages/Zone';
 import { LeMieZone } from './pages/LeMieZone';
 import { Account } from './pages/Account';
+import { Agenda } from './pages/Agenda';
 import { Opportunita } from './pages/Opportunita';
 import { TrovaClienti } from './pages/TrovaClienti';
 import { Clienti } from './pages/Clienti';
@@ -30,6 +32,7 @@ export function App() {
   const [tab, setTab] = useState<string>('');
   const [ordine, setOrdine] = useState<number | null>(null);
   const [inAttesa, setInAttesa] = useState(0);
+  const [daFare, setDaFare] = useState(0);
 
   const carica = useCallback(async (s: Session | null) => {
     if (!supabase) return;
@@ -56,6 +59,25 @@ export function App() {
   useEffect(() => {
     if (adminDentro) contaRichieste();
   }, [adminDentro, tab, contaRichieste]);
+
+  // Quante cose ha da fare oggi l'agente: promemoria arrivati e clienti da risentire.
+  const agente = stato.k === 'dentro' && stato.profilo.ruolo === 'agente' ? stato.profilo.id : null;
+  const contaAgenda = useCallback(async () => {
+    if (!supabase || !agente) return;
+    const conta = { count: 'exact', head: true } as const;
+    const [p, c] = await Promise.all([
+      supabase.from('promemoria_elenco').select('id', conta).eq('agente_id', agente).lte('quando', oggi()),
+      supabase.from('clienti_elenco').select('id', conta).eq('agente_id', agente).eq('da_risentire', true),
+    ]);
+    setDaFare((p.count ?? 0) + (c.count ?? 0));
+  }, [agente]);
+  useEffect(() => {
+    contaAgenda();
+    // L'app installata resta aperta per giorni: al mattino il numero va rifatto.
+    const f = () => document.visibilityState === 'visible' && contaAgenda();
+    document.addEventListener('visibilitychange', f);
+    return () => document.removeEventListener('visibilitychange', f);
+  }, [tab, contaAgenda]);
 
   useEffect(() => {
     if (!supabase) return;
@@ -116,9 +138,9 @@ export function App() {
       const admin = profilo.ruolo === 'amministratore';
       const trova: [string, string][] = admin || stato.config?.ricerca_clienti ? [['trova', 'Trova clienti']] : [];
       const T: [string, string][] = admin
-        ? [['opportunita', 'Opportunità'], ...trova, ['ordini', 'Ordini'], ['clienti', 'Clienti'], ['richieste', inAttesa ? `Richieste (${inAttesa})` : 'Richieste'], ['agenti', 'Agenti'], ['zone', 'Zone'], ['account', 'Impostazioni']]
+        ? [['agenda', 'Agenda'], ['opportunita', 'Opportunità'], ...trova, ['ordini', 'Ordini'], ['clienti', 'Clienti'], ['richieste', inAttesa ? `Richieste (${inAttesa})` : 'Richieste'], ['agenti', 'Agenti'], ['zone', 'Zone'], ['account', 'Impostazioni']]
         : profilo.ruolo === 'logistica' ? [['ordini', 'Ordini'], ['account', 'Profilo']]
-        : [['opportunita', 'Opportunità'], ...trova, ['ordini', 'Ordini'], ['clienti', 'Clienti'], ['provvigioni', 'Provvigioni'], ['richieste', 'Richieste'], ['miezone', 'Le mie zone'], ['account', 'Profilo']];
+        : [['agenda', daFare ? `Agenda (${daFare})` : 'Agenda'], ['opportunita', 'Opportunità'], ...trova, ['ordini', 'Ordini'], ['clienti', 'Clienti'], ['provvigioni', 'Provvigioni'], ['richieste', 'Richieste'], ['miezone', 'Le mie zone'], ['account', 'Profilo']];
       const corrente = T.some((t) => t[0] === tab) ? tab : T[0][0];
       const apriOrdine = (id: number) => { setOrdine(id); setTab('ordini'); };
       return (
@@ -128,6 +150,7 @@ export function App() {
               <button key={k} className={corrente === k ? 'on' : ''} onClick={() => { setOrdine(null); setTab(k); }}>{n}</button>
             ))}
           </nav>
+          {corrente === 'agenda' && <Agenda profilo={profilo} onOrdine={apriOrdine} onCambiata={contaAgenda} />}
           {corrente === 'opportunita' && <Opportunita profilo={profilo} haSub={stato.haSub} onOrdine={apriOrdine} />}
           {corrente === 'trova' && <TrovaClienti profilo={profilo} config={stato.config} onConfig={() => carica(session)} />}
           {corrente === 'ordini' && <Ordini profilo={profilo} config={stato.config} aperto={ordine} onApri={setOrdine} />}

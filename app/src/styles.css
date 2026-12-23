@@ -88,3 +88,6 @@ textarea{resize:vertical}
 .fascetta{display:inline-block;width:9px;height:1.15em;margin-right:9px;border-left:3px solid #fff;border-radius:1px;box-shadow:0 0 0 1px var(--bd);vertical-align:-.2em}
 .prodotto{display:flex;align-items:center;gap:12px;font:600 20px/1.2 var(--titoli);margin-bottom:4px}
 .foto{flex:0 0 auto;border-radius:8px}
+
+/* Agenda */
+.scaduto{color:var(--er)}

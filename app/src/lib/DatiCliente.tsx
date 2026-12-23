@@ -1,4 +1,4 @@
-import { data, euro2, giorni } from './formato';
+import { data, euro2, giorni, giorniTra, giorno, oggi } from './formato';
 import type { DatiOrdini } from './tipi';
 
 /** Ultimo ordine, ordine medio e tempo di riacquisto di un cliente. */
@@ -15,4 +15,10 @@ export function DatiCliente({ c }: { c: DatiOrdini }) {
       </span>
     </div>
   );
+}
+
+/** Di quanto è in ritardo rispetto al suo solito. */
+export function Ritardo({ c }: { c: { atteso_il: string | null } }) {
+  if (!c.atteso_il) return null;
+  return <div className="tag" style={{ marginTop: 6 }}>Di solito avrebbe riordinato entro il {giorno(c.atteso_il)}: è in ritardo di {giorni(giorniTra(c.atteso_il, oggi()))}</div>;
 }
