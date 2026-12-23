@@ -1,4 +1,5 @@
-export type Ruolo = 'amministratore' | 'agente';
+/** La logistica vede solo gli ordini inviati, li corregge e li segna spediti. */
+export type Ruolo = 'amministratore' | 'agente' | 'logistica';
 
 export interface Profilo {
   id: string;
@@ -16,7 +17,7 @@ export interface Profilo {
 export const vende = (p: Pick<Profilo, 'ruolo' | 'anche_agente'>): boolean => p.ruolo === 'agente' || p.anche_agente === true;
 
 export const nomeRuolo = (p: Pick<Profilo, 'ruolo' | 'anche_agente'>): string =>
-  p.ruolo === 'agente' ? 'Agente' : vende(p) ? 'Amministratore e agente' : 'Amministratore';
+  p.ruolo === 'agente' ? 'Agente' : p.ruolo === 'logistica' ? 'Logistica' : vende(p) ? 'Amministratore e agente' : 'Amministratore';
 
 export interface Aliquota {
   id: number;
@@ -183,6 +184,25 @@ export interface OrdineInviato {
   totale: number;
 }
 
+/** Riga della funzione fatturato_agenti: importi senza IVA. */
+export interface FatturatoAgente {
+  agente_id: string;
+  nome: string;
+  attivo: boolean;
+  mese: number;
+  /** Da gennaio alla fine del mese scelto. */
+  anno: number;
+  obiettivo_mese: number | null;
+  obiettivo_anno: number | null;
+}
+
+export interface Obiettivo {
+  agente_id: string;
+  anno: number;
+  mensile: number | null;
+  annuale: number | null;
+}
+
 export interface Richiesta {
   id: number;
   tipo: 'opportunita' | 'cap' | 'cambio_agente' | 'sconto' | 'modifica_ordine' | 'categoria';
@@ -236,10 +256,17 @@ export interface Ordine {
   creato_il: string;
   inviato_il: string | null;
   spedito_il: string | null;
+  /** Valore della fattura senza IVA: conta nel fatturato dell'agente. */
+  fattura_imponibile: number | null;
+  /** Totale della fattura con IVA. */
+  fattura_totale: number | null;
+  fattura_data: string | null;
   n_righe: number;
   kg: number;
   totale: number;
   sconti_da_approvare: number;
+  /** L'agente ha chiesto una modifica e nessuno ha ancora deciso. */
+  modifica_chiesta: boolean;
 }
 
 export interface RigaOrdine {

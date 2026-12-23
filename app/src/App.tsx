@@ -113,6 +113,7 @@ export function App() {
       const admin = profilo.ruolo === 'amministratore';
       const T: [string, string][] = admin
         ? [['opportunita', 'Opportunità'], ['ordini', 'Ordini'], ['clienti', 'Clienti'], ['richieste', inAttesa ? `Richieste (${inAttesa})` : 'Richieste'], ['agenti', 'Agenti'], ['zone', 'Zone'], ['account', 'Impostazioni']]
+        : profilo.ruolo === 'logistica' ? [['ordini', 'Ordini'], ['account', 'Profilo']]
         : [['opportunita', 'Opportunità'], ['ordini', 'Ordini'], ['clienti', 'Clienti'], ['richieste', 'Richieste'], ['miezone', 'Le mie zone'], ['account', 'Profilo']];
       const corrente = T.some((t) => t[0] === tab) ? tab : T[0][0];
       const apriOrdine = (id: number) => { setOrdine(id); setTab('ordini'); };

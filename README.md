@@ -12,6 +12,7 @@ clienti, ordini e provvigioni sul fatturato emesso. Supabase (regione UE) + web 
 | 1. Base | Login, ruoli, permessi per riga, agenti, zone CAP | Online |
 | 2. Opportunità | Opportunità, storico azioni, importazione, clienti, richieste | Online |
 | 3. Ordini | Listino, modulo d'ordine, invio email | Online |
+| Logistica e fatturato | Ruolo logistica, spedizione con fattura, obiettivi degli agenti | Pronta |
 | 4. Fatture e provvigioni | Importazione, vista provvigioni, estratti | Da fare |
 
 ## Fase 1 in breve
@@ -56,7 +57,7 @@ clienti, ordini e provvigioni sul fatturato emesso. Supabase (regione UE) + web 
 - **Listino**: 9 prodotti in 3 formati (la specifica ne prevedeva 7), prezzi al kg senza IVA. Si cambia da Ordini > Listino.
 - **Si ordina a pezzi**: peso e imponibile sono stimati (pezzi × peso del formato × prezzo × sconto); il peso esatto è in fattura.
   Il prezzo si copia sulla riga, quindi un cambio di listino non tocca gli ordini esistenti.
-- **Stati**: `bozza` → `inviato` → `spedito` → `fatturato`. La bozza nasce da un'opportunità vinta o da Clienti > Nuovo ordine.
+- **Stati**: `bozza` → `inviato` → `fatturato` (`spedito` resta solo per gli ordini segnati prima della logistica). La bozza nasce da un'opportunità vinta o da Clienti > Nuovo ordine.
 - **Note per prodotto**: ogni riga ha una nota di preparazione, che arriva nell'email all'ufficio ordini.
 - **Invio**: la funzione `invia-ordine` manda l'email con Brevo, agente in copia. L'ordine diventa `inviato` solo se
   Brevo accetta l'email; da lì il database rifiuta ogni modifica finché l'amministratore non lo riapre.
@@ -71,6 +72,18 @@ clienti, ordini e provvigioni sul fatturato emesso. Supabase (regione UE) + web 
   Più ordini nello stesso giorno valgono come un solo acquisto per il tempo di riacquisto. Importi stimati, senza IVA.
 - **Agenti > Lavoro** (solo amministratore): opportunità in corso, clienti e ordini di ogni agente (`lavoro_agenti`).
   Un ordine resta all'agente che l'ha fatto, anche se il cliente passa a un altro.
+
+## Logistica, fatturato e obiettivi
+
+- **Ruolo `logistica`**: vede solo gli ordini inviati (non le bozze) e il proprio profilo. Lo impone la Row Level Security.
+- **Correzioni**: la logistica cambia righe, sede e note di un ordine inviato senza riaprirlo; ogni correzione va nello storico
+  dell'ordine. Non alza gli sconti oltre il tetto. Agente e amministratore continuano a passare dalla riapertura.
+- **Spedito vuol dire fatturato** (scelta del 23/12/2026): `registra_fattura` chiede il valore senza IVA, il totale con IVA e la data.
+  I due importi si copiano dalla fattura, non si calcolano. La stessa funzione corregge la fattura; `annulla_spedizione` la toglie.
+- **Fatturato** (`fatturato_agenti`): somma dei valori senza IVA per data della fattura, all'agente dell'ordine.
+- **Obiettivi** (`obiettivi`): uno mensile, uguale per tutti i mesi, e uno annuo, per ogni anno. Li scrive l'amministratore in
+  Agenti > Fatturato; ogni agente vede i propri in Ordini.
+- Regole e permessi: `supabase/migrations/20261223140000_logistica_e_obiettivi.sql`.
 
 Come metterla online: [docs/SETUP.md](docs/SETUP.md).
 

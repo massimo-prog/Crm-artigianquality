@@ -1,5 +1,5 @@
 // Funzione server "gestione-utenti" (Supabase Edge Function).
-// Crea gli account degli agenti e reimposta le password.
+// Crea gli account (agenti, amministratori, logistica) e reimposta le password.
 // La chiave service_role resta solo qui sul server, mai nell'app.
 // Solo un amministratore con verifica in due passaggi può usarla:
 // il controllo lo fa il database (funzione is_admin) con il token di chi chiama.
@@ -49,7 +49,7 @@ Deno.serve(async (req) => {
   if (body.azione === 'crea') {
     const nome = typeof body.nome === 'string' ? body.nome.trim() : '';
     const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
-    const ruolo = body.ruolo === 'amministratore' ? 'amministratore' : 'agente';
+    const ruolo = body.ruolo === 'amministratore' || body.ruolo === 'logistica' ? body.ruolo : 'agente';
     const capo = typeof body.capo_agente_id === 'string' && body.capo_agente_id ? body.capo_agente_id : null;
     if (!nome || !emailValida(email) || !passwordValida(body.password)) {
       return risposta(400, { errore: 'Servono nome, email valida e password di almeno 8 caratteri.' });
