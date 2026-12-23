@@ -2,9 +2,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { sb } from '../lib/supabase';
 import { testoErrore } from '../lib/errori';
 import { Msg } from '../lib/Msg';
-import { data, dataOra, kgAlMese, luogo, maiuscola } from '../lib/formato';
+import { data, dataOra, giornoVicino, kgAlMese, luogo, maiuscola, oggi } from '../lib/formato';
 import { CampiAttivita } from '../lib/CampiAttivita';
 import { CampiAzione, istante, type BozzaAzione } from '../lib/CampiAzione';
+import { PASSO_VUOTO, ProssimoPasso, SceltaPasso, type BozzaPasso } from '../lib/ProssimoPasso';
 import { NOMI_AZIONE, NOMI_STATO, vende, type Azione, type DatiAttivita, type Messaggio, type Opportunita, type Profilo } from '../lib/tipi';
 
 type Pannello = 'modifica' | 'vinta' | 'persa' | null;
@@ -26,6 +27,7 @@ export function SchedaOpportunita({ id, profilo, agenti, avviso, onOrdine, onInd
   const [pannello, setPannello] = useState<Pannello>(null);
   const [attesa, setAttesa] = useState(false);
   const [bozza, setBozza] = useState<BozzaAzione>({ tipo: 'telefonata', quando: '', note: '' });
+  const [passo, setPasso] = useState<BozzaPasso>(PASSO_VUOTO);
 
   const carica = useCallback(async () => {
     const [r, a, ord] = await Promise.all([
@@ -66,8 +68,13 @@ export function SchedaOpportunita({ id, profilo, agenti, avviso, onOrdine, onInd
   const aperta = o.stato === 'nuova' || o.stato === 'assegnata';
 
   async function registra() {
-    if (await esegui('registra_azione', { p_id: id, p_tipo: bozza.tipo, p_note: bozza.note, p_quando: istante(bozza.quando) }, `${NOMI_AZIONE[bozza.tipo]} registrata.`)) {
+    const fatto = `${NOMI_AZIONE[bozza.tipo]} ${bozza.tipo === 'altro' ? 'registrato' : 'registrata'}.`;
+    if (await esegui('registra_azione', {
+      p_id: id, p_tipo: bozza.tipo, p_note: bozza.note, p_quando: istante(bozza.quando),
+      ...(passo.quando && { p_passo_il: passo.quando, p_passo: passo.testo }),
+    }, passo.quando ? `${fatto} Prossimo passo: ${giornoVicino(passo.quando)}.` : fatto)) {
       setBozza({ tipo: bozza.tipo, quando: '', note: '' });
+      setPasso(PASSO_VUOTO);
     }
   }
 
@@ -141,10 +148,32 @@ export function SchedaOpportunita({ id, profilo, agenti, avviso, onOrdine, onInd
         )}
       </div>
 
+      {o.stato === 'assegnata' && (posso || o.passo_il) && (
+        <div className="c">
+          <b>Prossimo passo</b>
+          <ProssimoPasso
+            p={o}
+            attesa={attesa}
+            sola={!posso}
+            onSalva={(p) => esegui('promemoria_opportunita', { p_id: id, p_quando: p.quando, p_testo: p.testo }, `Prossimo passo fissato: ${giornoVicino(p.quando)}.`)}
+            onTogli={() => esegui('togli_promemoria', { p_id: o.promemoria_id }, 'Prossimo passo tolto.')}
+          />
+        </div>
+      )}
+
       {posso && o.stato !== 'nuova' && o.stato !== 'persa' && (
         <div className="c">
           <b>Registra un’azione</b>
           <CampiAzione a={bozza} cambia={setBozza} />
+          {o.stato === 'assegnata' && (
+            <div style={{ marginBottom: 8 }}>
+              <span className="m">E poi? Il prossimo passo finisce in Agenda</span>
+              <SceltaPasso p={passo} cambia={setPasso} facoltativo />
+              {o.passo_il && !passo.quando && (
+                <div className="m">{o.passo_il > oggi() ? `Resta quello già fissato: ${giornoVicino(o.passo_il)}.` : 'Salvando, quello già fissato risulta fatto.'}</div>
+              )}
+            </div>
+          )}
           <button className="b" disabled={attesa || !bozza.note.trim()} onClick={registra}>Salva nello storico</button>
         </div>
       )}

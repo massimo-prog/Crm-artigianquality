@@ -402,7 +402,7 @@ describe('Permessi', () => {
     }
   });
 
-  test('eseguire la migrazione una seconda volta non cambia i dati', async () => {
+  test('rieseguire questa migrazione sopra le successive è rifiutato per intero, senza toccare i dati', async () => {
     const foto = async () => {
       const f = {};
       for (const x of ['opportunita', 'azioni', 'clienti', 'sedi_cliente', 'richieste', 'profili', 'zone_cap']) {
@@ -411,7 +411,9 @@ describe('Permessi', () => {
       return f;
     };
     const prima = await foto();
-    await t.sql(readFileSync(migrazione, 'utf8'));
+    // L'agenda ha aggiunto colonne alla vista: il database si ferma prima di riportare indietro le funzioni.
+    await assert.rejects(t.sql(readFileSync(migrazione, 'utf8')), /cannot drop columns from view/);
+    await t.sql('rollback');
     assert.deepEqual(await foto(), prima);
   });
 });

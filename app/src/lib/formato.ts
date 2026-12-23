@@ -40,3 +40,14 @@ export const nomeMese = (mese: string) =>
   maiuscola(new Date(`${mese.slice(0, 7)}-01T12:00:00Z`).toLocaleDateString('it-IT', { month: 'long', year: 'numeric', timeZone: 'UTC' }));
 /** Una data senza ora (AAAA-MM-GG) come "23/12/2026". */
 export const giorno = (s: string | null) => (s ? s.slice(0, 10).split('-').reverse().join('/') : '—');
+/** Giorni da "da" ad "a" (AAAA-MM-GG); negativi se "a" viene prima. */
+export const giorniTra = (da: string, a: string) =>
+  Math.round((Date.parse(`${a}T12:00:00Z`) - Date.parse(`${da}T12:00:00Z`)) / 86_400_000);
+/** "oggi", "domani", "domenica 10/01/2027"; per il passato solo la data. */
+export const giornoVicino = (g: string, da = oggi()) => {
+  const n = giorniTra(da, g);
+  if (n === 0) return 'oggi';
+  if (n === 1) return 'domani';
+  if (n < 0) return giorno(g);
+  return `${new Date(`${g}T12:00:00Z`).toLocaleDateString('it-IT', { weekday: 'long', timeZone: 'UTC' })} ${giorno(g)}`;
+};

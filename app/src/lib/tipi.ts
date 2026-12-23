@@ -92,8 +92,33 @@ export interface DatiAttivita {
   volume_stimato_kg: string;
 }
 
+/** Il prossimo passo di un'opportunità o di un cliente, se c'è. */
+export interface Passo {
+  promemoria_id: number | null;
+  /** Giorno senza ora (AAAA-MM-GG). */
+  passo_il: string | null;
+  passo: string | null;
+}
+
+/** Riga della vista promemoria_elenco: è di un'opportunità o di un cliente, mai di entrambi. */
+export interface Promemoria {
+  id: number;
+  opportunita_id: number | null;
+  cliente_id: number | null;
+  quando: string;
+  testo: string;
+  nome: string;
+  agente_id: string;
+  agente_nome: string | null;
+  telefono: string | null;
+  referente: string | null;
+  cap: string | null;
+  comune: string | null;
+  provincia: string | null;
+}
+
 /** Riga della vista opportunita_elenco. */
-export interface Opportunita {
+export interface Opportunita extends Passo {
   id: number;
   nome: string;
   tipologia: string;
@@ -117,6 +142,8 @@ export interface Opportunita {
   zona_coperta: boolean;
   n_azioni: number;
   ultima_azione: string | null;
+  /** Il giorno dell'ultima azione o dell'ultimo passaggio (AAAA-MM-GG). */
+  ferma_dal: string;
 }
 
 export interface Azione {
@@ -159,7 +186,15 @@ export interface DatiOrdini {
 }
 
 /** Riga della vista clienti_elenco. */
-export type ClienteElenco = Cliente & DatiOrdini & { agente_nome: string | null };
+export type ClienteElenco = Cliente & DatiOrdini & Passo & {
+  agente_nome: string | null;
+  telefono: string | null;
+  referente: string | null;
+  /** Quando dovrebbe riordinare, dal suo tempo medio di riacquisto. */
+  atteso_il: string | null;
+  /** In ritardo oltre il margine e senza un promemoria. */
+  da_risentire: boolean;
+};
 
 /** Riga della funzione lavoro_agenti. */
 export interface LavoroAgente {

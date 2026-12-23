@@ -2,8 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { sb } from '../lib/supabase';
 import { testoErrore } from '../lib/errori';
 import { Msg } from '../lib/Msg';
-import { data, giorniFa, luogo, perc } from '../lib/formato';
-import { DatiCliente } from '../lib/DatiCliente';
+import { data, giorniFa, giornoVicino, luogo, perc } from '../lib/formato';
+import { DatiCliente, Ritardo } from '../lib/DatiCliente';
+import { ProssimoPasso } from '../lib/ProssimoPasso';
 import { numero } from '../lib/ordini';
 import { usaAgenti } from '../lib/usaAgenti';
 import type { Cliente, ClienteElenco, Messaggio, Profilo } from '../lib/tipi';
@@ -50,6 +51,7 @@ export function Clienti({ profilo, onOrdine }: { profilo: Profilo; onOrdine: (id
     if (filtri.ordini === 'mai') q = q.eq('n_ordini', 0);
     if (filtri.ordini === 'uno') q = q.eq('n_ordini', 1);
     if (filtri.ordini === 'piu') q = q.gte('n_ordini', 2);
+    if (filtri.ordini === 'ritardo') q = q.eq('da_risentire', true);
     const n = (s: string) => { const v = leggi(s); return Number.isNaN(v) ? null : v; };
     const fermoDa = n(filtri.fermoDa), medioDa = n(filtri.medioDa), medioA = n(filtri.medioA);
     const riacquistoDa = n(filtri.riacquistoDa), riacquistoA = n(filtri.riacquistoA);
@@ -125,6 +127,7 @@ export function Clienti({ profilo, onOrdine }: { profilo: Profilo; onOrdine: (id
             <option value="mai">Nessun ordine</option>
             <option value="uno">Un solo ordine</option>
             <option value="piu">Due o più ordini</option>
+            <option value="ritardo">In ritardo, da risentire</option>
           </select>
         </label>
         <label className="m">Non ordina da almeno (giorni)<input inputMode="numeric" placeholder="es. 60" {...campo('fermoDa')} /></label>
@@ -154,6 +157,7 @@ export function Clienti({ profilo, onOrdine }: { profilo: Profilo; onOrdine: (id
             </div>
           )}
           <DatiCliente c={c} />
+          {c.da_risentire && <Ritardo c={c} />}
           {[...c.sedi_cliente].sort((a, b) => Number(b.principale) - Number(a.principale) || a.id - b.id).map((s) => (
             <div className="passo" key={s.id}>
               {s.nome} {s.principale && c.sedi_cliente.length > 1 && <span className="chip">principale</span>}
@@ -161,6 +165,12 @@ export function Clienti({ profilo, onOrdine }: { profilo: Profilo; onOrdine: (id
             </div>
           ))}
           <button className="b" style={{ marginTop: 8 }} onClick={() => nuovoOrdine(c)}>Nuovo ordine</button>
+          <ProssimoPasso
+            p={c}
+            titolo="Fissa quando risentirlo"
+            onSalva={(p) => esegui('promemoria_cliente', { p_cliente: c.id, p_quando: p.quando, p_testo: p.testo }, `${c.ragione_sociale} è in Agenda: ${giornoVicino(p.quando)}.`)}
+            onTogli={() => esegui('togli_promemoria', { p_id: c.promemoria_id }, `Promemoria di ${c.ragione_sociale} tolto.`)}
+          />
           {admin && (
             <label className="m" style={{ marginTop: 8 }}>
               Agente
