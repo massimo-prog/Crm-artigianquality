@@ -1,0 +1,20 @@
+{
+  "aggiornato": "2026-12-23",
+  "totale": 18055,
+  "con_telefono": 4133,
+  "con_indirizzo": 8136,
+  "salumeria": 2174,
+  "macelleria": 4755,
+  "enoteca": 3069,
+  "bottega": 8057,
+  "escluse": {
+    "senza nome": 4985,
+    "catena": 1389,
+    "altro tipo": 178,
+    "fuori dai comuni": 258
+  },
+  "confini_comuni": 7894,
+  "comuni_non_riconosciuti": [
+    "Santu Diadòru/San Teodoro"
+  ]
+}

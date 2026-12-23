@@ -1,0 +1,54 @@
+name: Aggiorna elenco attività
+
+# Scarica i negozi da OpenStreetMap (estratto Italia di OpenStreetMap France, circa 2 GB) e salva l'elenco nel ramo da cui parte.
+# Si lancia a mano da Actions, non più di una volta al mese per non pesare su un servizio gratuito; parte da solo solo se in un ramo di lavoro cambia lo script.
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths:
+      - scripts/aggiorna-attivita.mjs
+      - .github/workflows/aggiorna-attivita.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: aggiorna-attivita-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  aggiorna:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: sudo apt-get update && sudo apt-get install -y osmium-tool
+      - name: Scarica l'Italia
+        run: |
+          mkdir -p "$RUNNER_TEMP/osm" && cd "$RUNNER_TEMP/osm"
+          curl -fsSLR --retry 3 -o italia.osm.pbf https://download.openstreetmap.fr/extracts/europe/italy-latest.osm.pbf
+          osmium tags-filter italia.osm.pbf nwr/shop=butcher,deli,cheese,convenience,grocery,food,farm,wine,alcohol -o negozi.osm.pbf
+          osmium tags-filter italia.osm.pbf r/admin_level=8 -o confini.osm.pbf
+          osmium export negozi.osm.pbf -f geojsonseq -a type,id -o negozi.geojsonseq
+          osmium export confini.osm.pbf -f geojsonseq --geometry-types=polygon -o confini.geojsonseq
+          date -u -r italia.osm.pbf +%F > data.txt
+          ls -la && cat data.txt
+      - name: Rigenera l'elenco
+        env:
+          NODE_OPTIONS: --max-old-space-size=8192
+        run: |
+          cd "$RUNNER_TEMP/osm"
+          node "$GITHUB_WORKSPACE/scripts/aggiorna-attivita.mjs" negozi.geojsonseq confini.geojsonseq "$(cat data.txt)"
+      - name: Salva
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app/public/attivita
+          git diff --cached --quiet && exit 0
+          git commit -m "Elenco attività da OpenStreetMap, aggiornato al $(cat "$RUNNER_TEMP/osm/data.txt")"
+          git pull --rebase origin "$GITHUB_REF_NAME"
+          git push origin "HEAD:$GITHUB_REF_NAME"

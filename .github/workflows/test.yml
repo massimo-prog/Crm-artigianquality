@@ -23,6 +23,7 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npm run test:funzioni
+      - run: npm run test:script
       - run: npm run test:db
         env:
           PGHOST: localhost

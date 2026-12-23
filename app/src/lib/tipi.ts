@@ -48,6 +48,8 @@ export interface Config {
   email_mittente: string | null;
   tetto_sconto: number;
   mfa_amministratore: boolean;
+  /** Se gli agenti possono cercare nuovi clienti. */
+  ricerca_clienti: boolean;
 }
 
 export interface Messaggio {

@@ -14,6 +14,8 @@ export interface Comune {
 export interface Comuni {
   elenco: Comune[];
   perZona: Map<string, Comune[]>;
+  /** I CAP generici delle città con più CAP, come 40100. */
+  generici: Set<string>;
 }
 
 const parole = (s: string) =>
@@ -38,7 +40,7 @@ export function leggiComuni(testo: string, capGenerici: string[]): Comuni {
     zone.forEach((z) => perZona.set(z, [...(perZona.get(z) ?? []), c]));
     return c;
   });
-  return { elenco, perZona };
+  return { elenco, perZona, generici };
 }
 
 /** I comuni che corrispondono a quanto scritto; prima il nome esatto, poi chi inizia così. */

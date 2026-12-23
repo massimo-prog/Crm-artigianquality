@@ -68,3 +68,10 @@ textarea{resize:vertical}
 /* Fatturato e obiettivi */
 .barra{height:8px;border-radius:4px;background:var(--acbg);overflow:hidden;margin:4px 0}
 .barra>span{display:block;height:100%;background:var(--ac);border-radius:4px}
+
+/* Ricerca di nuovi clienti */
+.spunta{display:flex;align-items:center;gap:8px;padding:4px 0}
+.spunta input{width:20px;height:20px;flex:0 0 auto;margin:0;accent-color:var(--ac)}
+.link{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:6px;font-size:14px}
+.link a,.link button{padding:4px 0;border:0;background:none;color:var(--ac);font:inherit;text-decoration:underline}
+.barra-scelte{position:sticky;bottom:calc(8px + env(safe-area-inset-bottom,0px));box-shadow:0 2px 12px rgba(0,0,0,.18)}

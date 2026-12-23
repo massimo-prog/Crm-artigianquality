@@ -14,6 +14,7 @@ clienti, ordini e provvigioni sul fatturato emesso. Supabase (regione UE) + web 
 | 3. Ordini | Listino, modulo d'ordine, invio email | Online |
 | Logistica e fatturato | Ruolo logistica, spedizione con fattura, obiettivi degli agenti | Online |
 | 4. Provvigioni | Provvigioni del mese, con le fatture che le compongono | Pronta |
+| 5. Ricerca clienti | Negozi da OpenStreetMap da trasformare in opportunità | Pronta |
 | 4. Fatture | Importazione da TeamSystem, esportazione per la liquidazione | Da fare |
 
 ## Fase 1 in breve
@@ -99,6 +100,20 @@ clienti, ordini e provvigioni sul fatturato emesso. Supabase (regione UE) + web 
   di ogni sub-agente, senza i clienti; la logistica nulla.
 - Regole e permessi: `supabase/migrations/20261223150000_provvigioni.sql`.
 
+## Ricerca di nuovi clienti
+
+- **Fonte: OpenStreetMap** (scelta del 23/12/2026), gratuita e senza chiavi. Google Places è escluso: gli
+  [usi permessi nello Spazio economico europeo](https://cloud.google.com/terms/maps-platform/eea-places-api-permitted-uses)
+  non comprendono la ricerca di nuovi clienti. I server Overpass pubblici non sono pensati per app aziendali, quindi l'elenco si prepara prima.
+- **Elenco**: `app/public/attivita/`, un file per provincia, con conteggi in `riepilogo.json`. Si rigenera da GitHub >
+  Actions > "Aggiorna elenco attività", al massimo una volta al mese. Il comune viene dai confini, non dall'indirizzo.
+  Restano fuori i negozi senza nome e le catene. I dati sono già pubblici, © OpenStreetMap contributors (ODbL).
+- **Nasce spenta** (`config.ricerca_clienti`): la accende l'amministratore da Trova clienti, dopo il parere privacy.
+- **Chi cerca dove**: l'agente nelle sue zone, e l'opportunità è sua; l'amministratore ovunque, e la lascia libera o la assegna.
+- **Doppioni**: clienti e opportunità già presenti sono segnalati e non si aggiungono (`controlla_candidati`).
+- **Scartate**: un agente scarta per sé; l'amministratore esclude per tutti, ad esempio chi chiede di non essere contattato.
+- Regole e permessi: `supabase/migrations/20261223160000_ricerca_clienti.sql`.
+
 Come metterla online: [docs/SETUP.md](docs/SETUP.md).
 
 ## Test
@@ -106,5 +121,6 @@ Come metterla online: [docs/SETUP.md](docs/SETUP.md).
 ```bash
 npm install && npm run test:db        # permessi e regole del database (Postgres)
 npm run test:funzioni                 # invio dell'ordine, con Brevo simulato
+npm run test:script                   # lettura dei negozi di OpenStreetMap
 cd app && npm install && npm test     # app
 ```
