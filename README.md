@@ -148,6 +148,8 @@ clienti, ordini e provvigioni sul fatturato emesso. Supabase (regione UE) + web 
 - **Prime schede**: scritte da catalogo 2026, listino ed etichette pubbliche, consultate il 23/12/2026. Le ricette dei concorrenti cambiano.
 - **Solo a voce**: i confronti non sono pensati per volantini o social, dove valgono le regole sulla pubblicità comparativa.
 - **Domande nuove**: l'agente le invia dalla pagina e arrivano in Richieste.
+- **Classica e Sette Chiese**: nessun nitrito o nitrato aggiunto, ma estratti di spinacio e rosmarino come antiossidanti. Lo spinacio ha
+  nitrati in natura, quindi mai "senza nitriti e nitrati" da solo. Correzione in `20261223220000_prontuario_estratti.sql`.
 - Regole e permessi: `supabase/migrations/20261223210000_prontuario.sql`.
 
 ## Ricerca di nuovi clienti
