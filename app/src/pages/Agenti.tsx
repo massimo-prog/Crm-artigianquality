@@ -7,19 +7,22 @@ import { data, oggi, perc } from '../lib/formato';
 import { nomeRuolo, vende, type Aliquota, type Messaggio, type Profilo, type Ruolo } from '../lib/tipi';
 import { FatturatoAgenti } from './Fatturato';
 import { LavoroAgenti } from './LavoroAgenti';
+import { Provvigioni } from './Provvigioni';
 
-/** Scheda amministratore: lavoro e fatturato di ogni agente, gestione degli account. */
+/** Scheda amministratore: lavoro, fatturato e provvigioni di ogni agente, gestione degli account. */
 export function Agenti({ profilo, onProfilo, onOrdine }: { profilo: Profilo; onProfilo: () => void; onOrdine: (id: number) => void }) {
-  const [vista, setVista] = useState<'lavoro' | 'fatturato' | 'account'>('lavoro');
+  const [vista, setVista] = useState<'lavoro' | 'fatturato' | 'provvigioni' | 'account'>('lavoro');
   return (
     <>
       <div className="seg" role="group" aria-label="Agenti">
         <button className={vista === 'lavoro' ? 'on' : ''} aria-pressed={vista === 'lavoro'} onClick={() => setVista('lavoro')}>Lavoro</button>
         <button className={vista === 'fatturato' ? 'on' : ''} aria-pressed={vista === 'fatturato'} onClick={() => setVista('fatturato')}>Fatturato</button>
-        <button className={vista === 'account' ? 'on' : ''} aria-pressed={vista === 'account'} onClick={() => setVista('account')}>Account e provvigioni</button>
+        <button className={vista === 'provvigioni' ? 'on' : ''} aria-pressed={vista === 'provvigioni'} onClick={() => setVista('provvigioni')}>Provvigioni</button>
+        <button className={vista === 'account' ? 'on' : ''} aria-pressed={vista === 'account'} onClick={() => setVista('account')}>Account e aliquote</button>
       </div>
       {vista === 'lavoro' && <LavoroAgenti profilo={profilo} onOrdine={onOrdine} />}
       {vista === 'fatturato' && <FatturatoAgenti />}
+      {vista === 'provvigioni' && <Provvigioni admin onOrdine={onOrdine} />}
       {vista === 'account' && <Account mioId={profilo.id} onProfilo={onProfilo} />}
     </>
   );
@@ -109,7 +112,7 @@ function Account({ mioId, onProfilo }: { mioId: string; onProfilo: () => void })
                   <select
                     style={{ margin: '8px 0 0' }}
                     value={p.capo_agente_id ?? ''}
-                    onChange={(e) => aggiorna(p.id, { capo_agente_id: e.target.value || null }, 'Legame con il capo agente aggiornato.')}
+                    onChange={(e) => aggiorna(p.id, { capo_agente_id: e.target.value || null }, 'Capo agente aggiornato: vale per le fatture da oggi in poi.')}
                   >
                     <option value="">Agente diretto</option>
                     {agenti
@@ -253,7 +256,7 @@ function NuovaAliquota({ agente, storia, onFatto }: { agente: Profilo; storia: A
         <div><label className="m">Valida dal</label><input type="date" value={dal} onChange={(e) => setDal(e.target.value)} /></div>
       </div>
       <button className="b" onClick={salva}>Salva aliquote</button>
-      <p className="m" style={{ margin: '6px 0 0' }}>Una nuova aliquota vale dalla sua data: i calcoli passati non cambiano.</p>
+      <p className="m" style={{ margin: '6px 0 0' }}>Una nuova aliquota vale per le fatture dalla sua data: le provvigioni passate non cambiano.</p>
       {storia.length > 0 && (
         <div className="sc" style={{ marginTop: 6 }}>
           <table>

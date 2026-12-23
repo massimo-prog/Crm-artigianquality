@@ -11,6 +11,7 @@ import { Account } from './pages/Account';
 import { Opportunita } from './pages/Opportunita';
 import { Clienti } from './pages/Clienti';
 import { Ordini } from './pages/Ordini';
+import { Provvigioni } from './pages/Provvigioni';
 import { Richieste } from './pages/Richieste';
 
 type Stato =
@@ -114,7 +115,7 @@ export function App() {
       const T: [string, string][] = admin
         ? [['opportunita', 'Opportunità'], ['ordini', 'Ordini'], ['clienti', 'Clienti'], ['richieste', inAttesa ? `Richieste (${inAttesa})` : 'Richieste'], ['agenti', 'Agenti'], ['zone', 'Zone'], ['account', 'Impostazioni']]
         : profilo.ruolo === 'logistica' ? [['ordini', 'Ordini'], ['account', 'Profilo']]
-        : [['opportunita', 'Opportunità'], ['ordini', 'Ordini'], ['clienti', 'Clienti'], ['richieste', 'Richieste'], ['miezone', 'Le mie zone'], ['account', 'Profilo']];
+        : [['opportunita', 'Opportunità'], ['ordini', 'Ordini'], ['clienti', 'Clienti'], ['provvigioni', 'Provvigioni'], ['richieste', 'Richieste'], ['miezone', 'Le mie zone'], ['account', 'Profilo']];
       const corrente = T.some((t) => t[0] === tab) ? tab : T[0][0];
       const apriOrdine = (id: number) => { setOrdine(id); setTab('ordini'); };
       return (
@@ -127,6 +128,7 @@ export function App() {
           {corrente === 'opportunita' && <Opportunita profilo={profilo} haSub={stato.haSub} onOrdine={apriOrdine} />}
           {corrente === 'ordini' && <Ordini profilo={profilo} config={stato.config} aperto={ordine} onApri={setOrdine} />}
           {corrente === 'clienti' && <Clienti profilo={profilo} onOrdine={apriOrdine} />}
+          {corrente === 'provvigioni' && <Provvigioni admin={false} onOrdine={apriOrdine} />}
           {corrente === 'richieste' && <Richieste profilo={profilo} onDecisa={contaRichieste} onOrdine={apriOrdine} />}
           {corrente === 'agenti' && <Agenti profilo={profilo} onProfilo={() => carica(session)} onOrdine={apriOrdine} />}
           {corrente === 'zone' && <Zone />}
