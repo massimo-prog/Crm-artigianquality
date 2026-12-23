@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { creaDatabase } from './helpers.mjs';
 
-const migrazioni = ['20261222190000_fase3_ordini', '20261223130000_note_prodotti']
+const migrazioni = ['20261223130000_note_prodotti', '20261223140000_logistica_e_obiettivi']
   .map((f) => new URL(`../../supabase/migrations/${f}.sql`, import.meta.url));
 
 let t;
@@ -196,18 +196,18 @@ describe('Invio', () => {
     assert.ok((await storico(rossi, o)).includes('Modifica non approvata: Già in produzione'));
   });
 
-  test("spedito lo segna l'amministratore; fatturato non si riapre", async () => {
+  test('spedito vuol dire fatturato, e un ordine fatturato non si riapre', async () => {
     const o = await nuovo();
     await riga(rossi, o, classica, 1);
-    await assert.rejects(t.come(admin, 'select segna_spedito($1)', [o]), /cambiato/);
+    await assert.rejects(t.come(admin, 'select registra_fattura($1, 100, 110)', [o]), /non è tra quelli da spedire/);
     await invia(rossi, o);
-    await assert.rejects(t.come(rossi, 'select segna_spedito($1)', [o]), /riservata/);
-    await t.come(admin, 'select segna_spedito($1)', [o]);
-    assert.equal((await ordine(o)).stato, 'spedito');
-    await t.come(admin, 'select segna_spedito($1, false)', [o]);
-    assert.equal((await ordine(o)).stato, 'inviato');
-    await t.sql(`update ordini set stato = 'fatturato' where id = $1`, [o]);
+    await assert.rejects(t.come(rossi, 'select registra_fattura($1, 100, 110)', [o]), /riservata/);
+    await t.come(admin, 'select registra_fattura($1, 100, 110)', [o]);
+    assert.equal((await ordine(o)).stato, 'fatturato');
     await assert.rejects(t.come(admin, 'select riapri_ordine($1)', [o]), /non ancora fatturato/);
+    await t.come(admin, 'select annulla_spedizione($1)', [o]);
+    assert.equal((await ordine(o)).stato, 'inviato');
+    await t.come(admin, 'select riapri_ordine($1)', [o]);
   });
 });
 

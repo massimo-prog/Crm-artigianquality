@@ -5,18 +5,22 @@ import { Msg } from '../lib/Msg';
 import { gestioneUtenti, passwordProvvisoria } from '../lib/funzioni';
 import { data, oggi, perc } from '../lib/formato';
 import { nomeRuolo, vende, type Aliquota, type Messaggio, type Profilo, type Ruolo } from '../lib/tipi';
+import { FatturatoAgenti } from './Fatturato';
 import { LavoroAgenti } from './LavoroAgenti';
 
-/** Scheda amministratore: il lavoro di ogni agente e la gestione degli account. */
+/** Scheda amministratore: lavoro e fatturato di ogni agente, gestione degli account. */
 export function Agenti({ profilo, onProfilo, onOrdine }: { profilo: Profilo; onProfilo: () => void; onOrdine: (id: number) => void }) {
-  const [vista, setVista] = useState<'lavoro' | 'account'>('lavoro');
+  const [vista, setVista] = useState<'lavoro' | 'fatturato' | 'account'>('lavoro');
   return (
     <>
       <div className="seg" role="group" aria-label="Agenti">
         <button className={vista === 'lavoro' ? 'on' : ''} aria-pressed={vista === 'lavoro'} onClick={() => setVista('lavoro')}>Lavoro</button>
+        <button className={vista === 'fatturato' ? 'on' : ''} aria-pressed={vista === 'fatturato'} onClick={() => setVista('fatturato')}>Fatturato</button>
         <button className={vista === 'account' ? 'on' : ''} aria-pressed={vista === 'account'} onClick={() => setVista('account')}>Account e provvigioni</button>
       </div>
-      {vista === 'lavoro' ? <LavoroAgenti profilo={profilo} onOrdine={onOrdine} /> : <Account mioId={profilo.id} onProfilo={onProfilo} />}
+      {vista === 'lavoro' && <LavoroAgenti profilo={profilo} onOrdine={onOrdine} />}
+      {vista === 'fatturato' && <FatturatoAgenti />}
+      {vista === 'account' && <Account mioId={profilo.id} onProfilo={onProfilo} />}
     </>
   );
 }
@@ -85,7 +89,7 @@ function Account({ mioId, onProfilo }: { mioId: string; onProfilo: () => void })
             <div className="row">
               <b>{p.nome}</b>
               <span className={'chip' + (p.attivo ? '' : ' off')}>
-                {p.ruolo === 'amministratore' ? nomeRuolo(p) : p.capo_agente_id ? 'Sub-agente' : haSub ? 'Capo agente' : 'Agente'}
+                {p.ruolo !== 'agente' ? nomeRuolo(p) : p.capo_agente_id ? 'Sub-agente' : haSub ? 'Capo agente' : 'Agente'}
                 {p.attivo ? '' : ' · disattivato'}
               </span>
             </div>
@@ -175,7 +179,12 @@ function NuovoAgente({ agenti, onCreato, onErrore }: { agenti: Profilo[]; onCrea
     }
     setAttesa(true);
     try {
-      await gestioneUtenti({ azione: 'crea', nome: nome.trim(), email: email.trim(), password, ruolo, capo_agente_id: capo || null });
+      const { id } = await gestioneUtenti<{ id: string }>({ azione: 'crea', nome: nome.trim(), email: email.trim(), password, ruolo, capo_agente_id: ruolo === 'agente' && capo ? capo : null });
+      if (ruolo === 'logistica') {
+        // La funzione server pubblicata prima di questo ruolo crea un agente: qui si corregge, senza doverla ripubblicare.
+        const { error } = await sb().from('profili').update({ ruolo }).eq('id', id);
+        if (error) throw new Error(`L’account di ${nome.trim()} è stato creato, ma come agente: disattivalo. Dettaglio: ${testoErrore(error)}`);
+      }
       onCreato(`Account creato per ${nome.trim()}. Comunica email e password provvisoria: ${password}`);
       setNome('');
       setEmail('');
@@ -189,10 +198,10 @@ function NuovoAgente({ agenti, onCreato, onErrore }: { agenti: Profilo[]; onCrea
 
   return (
     <details className="c">
-      <summary><b>Nuovo agente</b></summary>
+      <summary><b>Nuovo account</b></summary>
       <input placeholder="Nome e cognome" value={nome} onChange={(e) => setNome(e.target.value)} />
       <input type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
-      <label className="m">Password provvisoria (l’agente potrà cambiarla)</label>
+      <label className="m">Password provvisoria (si potrà cambiare dal Profilo)</label>
       <div className="r">
         <input value={password} onChange={(e) => setPassword(e.target.value)} />
         <button type="button" className="b sec auto" style={{ marginBottom: 8 }} onClick={() => setPassword(passwordProvvisoria())}>Nuova</button>
@@ -200,6 +209,7 @@ function NuovoAgente({ agenti, onCreato, onErrore }: { agenti: Profilo[]; onCrea
       <div className="r">
         <select value={ruolo} onChange={(e) => setRuolo(e.target.value as Ruolo)}>
           <option value="agente">Agente</option>
+          <option value="logistica">Logistica</option>
           <option value="amministratore">Amministratore</option>
         </select>
         {ruolo === 'agente' && (
@@ -211,6 +221,7 @@ function NuovoAgente({ agenti, onCreato, onErrore }: { agenti: Profilo[]; onCrea
           </select>
         )}
       </div>
+      {ruolo === 'logistica' && <p className="m" style={{ marginTop: 0 }}>Vede solo gli ordini inviati: può correggerli e segnarli spediti con il valore della fattura.</p>}
       <button className="b" disabled={attesa} onClick={crea}>{attesa ? 'Creazione…' : 'Crea account'}</button>
     </details>
   );

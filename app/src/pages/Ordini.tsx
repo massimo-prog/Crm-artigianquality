@@ -2,15 +2,17 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { sb } from '../lib/supabase';
 import { testoErrore } from '../lib/errori';
 import { Msg } from '../lib/Msg';
-import { data, euro2, kg } from '../lib/formato';
+import { data, euro2, giorno, kg } from '../lib/formato';
 import { usaAgenti } from '../lib/usaAgenti';
-import { NOMI_STATO_ORDINE, type Config, type Messaggio, type Ordine, type Prodotto, type Profilo } from '../lib/tipi';
+import { NOMI_STATO_ORDINE, vende, type Config, type Messaggio, type Ordine, type Prodotto, type Profilo } from '../lib/tipi';
+import { MioFatturato } from './Fatturato';
 import { Listino } from './Listino';
 import { SchedaOrdine } from './SchedaOrdine';
 
 const PAGINA = 50;
 type Vista = 'bozza' | 'inviato' | 'conclusi' | 'listino';
 const VISTE: [Vista, string][] = [['bozza', 'Da inviare'], ['inviato', 'Inviati'], ['conclusi', 'Spediti'], ['listino', 'Listino']];
+const VISTE_LOGISTICA: [Vista, string][] = [['inviato', 'Da spedire'], ['conclusi', 'Spediti']];
 const VUOTI: Record<Vista, string> = {
   bozza: 'Nessun ordine da inviare. Un ordine nasce da un’opportunità vinta o dal pulsante “Nuovo ordine” nella scheda Clienti.',
   inviato: 'Nessun ordine inviato in attesa di spedizione.',
@@ -25,8 +27,9 @@ export function Ordini({ profilo, config, aperto, onApri }: {
   onApri: (id: number | null) => void;
 }) {
   const admin = profilo.ruolo === 'amministratore';
+  const logistica = profilo.ruolo === 'logistica';
   const agenti = usaAgenti(admin);
-  const [vista, setVista] = useState<Vista>('bozza');
+  const [vista, setVista] = useState<Vista>(logistica ? 'inviato' : 'bozza');
   const [agente, setAgente] = useState('');
   const [cerca, setCerca] = useState('');
   const [righe, setRighe] = useState<Ordine[]>([]);
@@ -73,6 +76,7 @@ export function Ordini({ profilo, config, aperto, onApri }: {
         key={aperto}
         id={aperto}
         admin={admin}
+        logistica={logistica}
         mioId={profilo.id}
         config={config}
         prodotti={prodotti}
@@ -90,8 +94,9 @@ export function Ordini({ profilo, config, aperto, onApri }: {
 
   return (
     <>
+      {!admin && vende(profilo) && <MioFatturato mioId={profilo.id} />}
       <div className="seg" role="group" aria-label="Quali ordini">
-        {VISTE.map(([k, n]) => (
+        {(logistica ? VISTE_LOGISTICA : VISTE).map(([k, n]) => (
           <button key={k} className={vista === k ? 'on' : ''} aria-pressed={vista === k} onClick={() => vai(k)}>{n}</button>
         ))}
       </div>
@@ -117,11 +122,15 @@ export function Ordini({ profilo, config, aperto, onApri }: {
                 </span>
                 <span className="m">
                   N. {o.id} · {o.inviato_il && o.stato !== 'bozza' ? `inviato il ${data(o.inviato_il)}` : `creato il ${data(o.creato_il)}`}
-                  {admin && o.agente_nome ? ` · ${o.agente_nome}` : ''}
+                  {(admin || logistica) && o.agente_nome ? ` · ${o.agente_nome}` : ''}
                 </span>
                 {o.n_righe === 0
                   ? <span className="tag">Da compilare</span>
-                  : <span className="row"><span className="m">{kg(o.kg)} stimati</span><b>{euro2(o.totale)}</b></span>}
+                  : o.fattura_imponibile !== null
+                    ? <span className="row"><span className="m">Fattura del {giorno(o.fattura_data)}, senza IVA</span><b>{euro2(o.fattura_imponibile)}</b></span>
+                    : <span className="row"><span className="m">{kg(o.kg)} stimati</span><b>{euro2(o.totale)}</b></span>}
+                {o.stato === 'spedito' && <span className="tag">Manca il valore della fattura</span>}
+                {o.modifica_chiesta && <span className="tag">L’agente ha chiesto una modifica</span>}
                 {o.stato === 'bozza' && o.sconti_da_approvare > 0 && <span className="tag">Sconto da approvare</span>}
               </button>
             </div>

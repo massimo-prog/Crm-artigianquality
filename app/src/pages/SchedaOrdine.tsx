@@ -3,17 +3,19 @@ import { sb } from '../lib/supabase';
 import { testoErrore } from '../lib/errori';
 import { inviaOrdine } from '../lib/funzioni';
 import { Msg } from '../lib/Msg';
-import { dataOra, euro2, kg, luogo, nomeProdotto, perc } from '../lib/formato';
-import { imponibile, numero } from '../lib/ordini';
+import { dataOra, euro2, giorno, kg, luogo, nomeProdotto, oggi, perc } from '../lib/formato';
+import { imponibile, importo, importoScritto, numero } from '../lib/ordini';
 import { NOMI_STATO_ORDINE, type Config, type Messaggio, type Ordine, type Prodotto, type RigaOrdine, type Sede } from '../lib/tipi';
 
 interface Evento { id: number; quando: string; testo: string; autore_nome: string | null }
 interface InAttesa { id: number; tipo: string; motivo: string }
 
-/** Un ordine: righe, consegna, invio all'ufficio ordini, richieste e storico. */
-export function SchedaOrdine({ id, admin, mioId, config, prodotti, onIndietro }: {
+/** Un ordine: righe, consegna, invio all'ufficio ordini, spedizione e fattura, richieste e storico. */
+export function SchedaOrdine({ id, admin, logistica, mioId, config, prodotti, onIndietro }: {
   id: number;
   admin: boolean;
+  /** Corregge gli ordini inviati, senza riaprirli, e li segna spediti. */
+  logistica: boolean;
   mioId: string;
   config: Config | null;
   prodotti: Prodotto[];
@@ -28,6 +30,7 @@ export function SchedaOrdine({ id, admin, mioId, config, prodotti, onIndietro }:
   const [attesa, setAttesa] = useState(false);
   const [inCorso, setInCorso] = useState(false);
   const [modifica, setModifica] = useState<number | null>(null);
+  const [correzione, setCorrezione] = useState(false);
   // Sede e note scritte ma non ancora salvate: l'invio le salva da solo.
   const [consegna, setConsegna] = useState<DatiConsegna | null>(null);
 
@@ -47,7 +50,9 @@ export function SchedaOrdine({ id, admin, mioId, config, prodotti, onIndietro }:
     setRighe(l.data as RigaOrdine[]);
     setEventi(e.data as Evento[]);
     setRichieste(q.data as InAttesa[]);
-    const s = await sb().from('sedi_cliente').select('*').eq('cliente_id', r.data.cliente_id).order('id');
+    const s = logistica
+      ? await sb().rpc('sedi_ordine', { p_id: id })
+      : await sb().from('sedi_cliente').select('*').eq('cliente_id', r.data.cliente_id).order('id');
     setSedi((s.data ?? []) as Sede[]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
@@ -71,6 +76,8 @@ export function SchedaOrdine({ id, admin, mioId, config, prodotti, onIndietro }:
   if (!o) return <>{indietro}<Msg m={msg} /><p className="m">Caricamento…</p></>;
 
   const bozza = o.stato === 'bozza';
+  /** Righe, consegna e note si possono cambiare. */
+  const aperto = bozza || (logistica && correzione && o.stato === 'inviato');
   const riaperto = bozza && o.n_invii > 0;
   const sconto = richieste.find((q) => q.tipo === 'sconto');
   const modificaChiesta = richieste.find((q) => q.tipo === 'modifica_ordine');
@@ -112,12 +119,18 @@ export function SchedaOrdine({ id, admin, mioId, config, prodotti, onIndietro }:
       <div className="c">
         <div className="row"><span className="tot">{o.ragione_sociale}</span><span className="chip">{riaperto ? 'Riaperto' : NOMI_STATO_ORDINE[o.stato]}</span></div>
         <div className="m">Ordine n. {o.id} · Partita IVA {o.partita_iva}</div>
-        {(admin || o.agente_id !== mioId) && o.agente_nome && <div className="m">Agente: {o.agente_nome}</div>}
-        {!bozza && o.consegna && <div className="m">Consegna: {o.consegna}</div>}
-        {!bozza && o.note && <div className="msg ok nota">{o.note}</div>}
+        {(admin || logistica || o.agente_id !== mioId) && o.agente_nome && <div className="m">Agente: {o.agente_nome}</div>}
+        {!aperto && o.consegna && <div className="m">Consegna: {o.consegna}</div>}
+        {!aperto && o.note && <div className="msg ok nota">{o.note}</div>}
         {riaperto && <div className="msg ok">Ordine riaperto: correggilo e invialo di nuovo. L’ufficio ordini riceverà un’email che sostituisce la precedente.</div>}
-        {o.stato === 'inviato' && <div className="msg ok">Inviato il {dataOra(o.inviato_il)}: non si modifica più.</div>}
-        {o.stato === 'spedito' && <div className="msg ok">Spedito il {dataOra(o.spedito_il)}.</div>}
+        {o.stato === 'inviato' && <div className="msg ok">Inviato il {dataOra(o.inviato_il)}{logistica ? '.' : ': non si modifica più.'}</div>}
+        {o.stato === 'spedito' && <div className="msg ok">Spedito il {dataOra(o.spedito_il)}. Manca il valore della fattura.</div>}
+        {o.fattura_imponibile !== null && (
+          <div className="msg ok">
+            Spedito il {dataOra(o.spedito_il)}.<br />
+            Fattura del {giorno(o.fattura_data)}: <b>{euro2(o.fattura_imponibile)}</b> senza IVA{o.fattura_totale !== null && `, ${euro2(o.fattura_totale)} con IVA`}.
+          </div>
+        )}
       </div>
 
       <div className="c">
@@ -128,8 +141,8 @@ export function SchedaOrdine({ id, admin, mioId, config, prodotti, onIndietro }:
             <div className="row"><span>{nomeProdotto(r)}</span><b>{euro2(r.imponibile)}</b></div>
             <div className="m">{r.pezzi} pz · {kg(r.pezzi * r.peso_kg)} · {euro2(r.prezzo_kg)}/kg{r.sconto > 0 ? ` · sconto ${perc(r.sconto)}` : ''}</div>
             {r.nota && modifica !== r.id && <div className="nota">{r.nota}</div>}
-            {daApprovare(r) && <div className="tag">Sconto oltre il {perc(tetto)}: da approvare</div>}
-            {bozza && modifica !== r.id && (
+            {bozza && daApprovare(r) && <div className="tag">Sconto oltre il {perc(tetto)}: da approvare</div>}
+            {aperto && modifica !== r.id && (
               <div className="chips">
                 <button className="chip" disabled={attesa} onClick={() => setModifica(r.id)}>Modifica</button>
                 <button className="chip off" disabled={attesa} onClick={() => esegui('togli_riga', { p_ordine: id, p_riga: r.id }, 'Riga tolta.')}>Togli</button>
@@ -158,14 +171,14 @@ export function SchedaOrdine({ id, admin, mioId, config, prodotti, onIndietro }:
         )}
       </div>
 
-      {bozza && modifica === null && (
+      {aperto && modifica === null && (
         <div className="c">
           <b>Aggiungi un prodotto</b>
           <ModuloRiga prodotti={prodotti} attesa={attesa} onSalva={(d) => esegui('salva_riga', { p_ordine: id, p_riga: null, ...d }, 'Riga aggiunta.')} />
         </div>
       )}
 
-      {bozza && (
+      {aperto && (
         <Consegna
           o={o}
           sedi={sedi}
@@ -199,15 +212,40 @@ export function SchedaOrdine({ id, admin, mioId, config, prodotti, onIndietro }:
         </div>
       )}
 
-      {(o.stato === 'inviato' || o.stato === 'spedito') && (
+      {logistica && o.stato === 'inviato' && (
+        <div className="c">
+          {modificaChiesta && <div className="msg er nota" style={{ marginTop: 0 }}><b>L’agente ha chiesto una modifica:</b> {modificaChiesta.motivo}</div>}
+          {correzione ? (
+            <>
+              <p className="m" style={{ marginTop: 0 }}>Ogni correzione è già salvata e resta nello storico, dove la vede anche l’agente.</p>
+              <button className="b" disabled={attesa || modifica !== null || consegna !== null} onClick={() => { setCorrezione(false); setMsg(null); window.scrollTo(0, 0); }}>Fine correzioni</button>
+              {consegna !== null && <p className="tag">Prima salva consegna e note.</p>}
+            </>
+          ) : <button className="b sec" disabled={attesa} onClick={() => { setMsg(null); setCorrezione(true); }}>Correggi l’ordine</button>}
+        </div>
+      )}
+
+      {(admin || logistica) && !aperto && (
+        <Fattura
+          key={`${o.stato} ${o.fattura_imponibile} ${o.fattura_totale} ${o.fattura_data}`}
+          o={o}
+          attesa={attesa}
+          modificaChiesta={modificaChiesta?.motivo}
+          onSalva={async (d) => {
+            if (await esegui('registra_fattura', { p_id: id, ...d }, o.stato === 'fatturato' ? 'Fattura corretta.' : 'Ordine spedito e fatturato.')) window.scrollTo(0, 0);
+          }}
+          onAnnulla={async () => {
+            if (await esegui('annulla_spedizione', { p_id: id }, 'Spedizione annullata: l’ordine è di nuovo da spedire.')) window.scrollTo(0, 0);
+          }}
+        />
+      )}
+
+      {!logistica && (o.stato === 'inviato' || o.stato === 'spedito') && (
         <div className="c">
           {modificaChiesta && <div className="msg er nota"><b>Modifica chiesta:</b> {modificaChiesta.motivo}</div>}
           {admin ? (
             <>
-              {o.stato === 'inviato'
-                ? <button className="b" disabled={attesa} onClick={() => esegui('segna_spedito', { p_id: id }, 'Ordine segnato come spedito.')}>Segna spedito</button>
-                : <button className="b sec" disabled={attesa} onClick={() => esegui('segna_spedito', { p_id: id, p_spedito: false }, 'L’ordine è di nuovo tra gli inviati.')}>Non è ancora spedito</button>}
-              <button className="b sec" style={{ marginTop: 8 }} disabled={attesa} onClick={() => {
+              <button className="b sec" disabled={attesa} onClick={() => {
                 if (window.confirm('Riaprire l’ordine? Andrà corretto e inviato di nuovo all’ufficio ordini.')) esegui('riapri_ordine', { p_id: id }, 'Ordine riaperto: ora si può modificare.');
               }}>Riapri per modificarlo</button>
             </>
@@ -228,6 +266,54 @@ export function SchedaOrdine({ id, admin, mioId, config, prodotti, onIndietro }:
         ))}
       </div>
     </>
+  );
+}
+
+interface DatiFattura { p_imponibile: number; p_totale: number; p_data: string }
+
+/** Spedito vuol dire fatturato: si scrivono i valori della fattura. Dopo, si possono correggere. */
+function Fattura({ o, attesa, modificaChiesta, onSalva, onAnnulla }: {
+  o: Ordine;
+  attesa: boolean;
+  modificaChiesta?: string;
+  onSalva: (d: DatiFattura) => Promise<void>;
+  onAnnulla: () => Promise<void>;
+}) {
+  const fatturato = o.stato === 'fatturato';
+  const [aperto, setAperto] = useState(!fatturato);
+  const [senza, setSenza] = useState(importoScritto(o.fattura_imponibile));
+  const [con, setCon] = useState(importoScritto(o.fattura_totale));
+  const [quando, setQuando] = useState(o.fattura_data ?? oggi());
+  const imp = importo(senza);
+  const tot = importo(con);
+  const scambiati = imp > 0 && tot > 0 && tot < imp;
+  const valida = imp > 0 && tot >= imp && !!quando;
+
+  function salva() {
+    const avviso = modificaChiesta && !fatturato ? `Attenzione, l’agente ha chiesto una modifica: “${modificaChiesta}”.\n\n` : '';
+    if (!window.confirm(`${avviso}${fatturato ? 'Correggere la fattura' : 'Segnare come spedito e fatturato l’ordine'} di ${o.ragione_sociale}? ${euro2(imp)} senza IVA, ${euro2(tot)} con IVA.`)) return;
+    onSalva({ p_imponibile: imp, p_totale: tot, p_data: quando });
+  }
+
+  const annulla = o.stato !== 'inviato' && (
+    <button className="b sec" style={{ marginTop: 8 }} disabled={attesa} onClick={() => {
+      if (window.confirm(`Annullare la spedizione? L’ordine torna da spedire${fatturato ? ' e la fattura esce dal fatturato dell’agente' : ''}.`)) onAnnulla();
+    }}>Annulla la spedizione</button>
+  );
+  if (!aperto) return <div className="c"><button className="b sec" disabled={attesa} onClick={() => setAperto(true)}>Correggi la fattura</button>{annulla}</div>;
+  return (
+    <div className="c">
+      <b>{fatturato ? 'Correggi la fattura' : 'Spedizione e fattura'}</b>
+      <div className="r" style={{ marginTop: 8 }}>
+        <label className="m">Valore senza IVA (€)<input inputMode="decimal" value={senza} onChange={(e) => setSenza(e.target.value)} /></label>
+        <label className="m">Totale con IVA (€)<input inputMode="decimal" value={con} onChange={(e) => setCon(e.target.value)} /></label>
+      </div>
+      <label className="m">Data della fattura<input type="date" max={oggi()} value={quando} onChange={(e) => setQuando(e.target.value)} /></label>
+      {scambiati && <p className="tag">Il totale con IVA è più basso del valore senza IVA: controlla di non averli scambiati.</p>}
+      <p className="m" style={{ marginTop: 0 }}>Nel fatturato dell’agente entra il valore senza IVA. L’ordine era stimato {euro2(o.totale)}.</p>
+      <button className="b" disabled={attesa || !valida} onClick={salva}>{fatturato ? 'Salva la fattura' : 'Segna spedito e fatturato'}</button>
+      {annulla}
+    </div>
   );
 }
 

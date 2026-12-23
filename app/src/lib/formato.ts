@@ -29,3 +29,14 @@ export const giorniFa = (n: number, da = oggi()) => {
   d.setUTCDate(d.getUTCDate() - n);
   return d.toISOString().slice(0, 10);
 };
+/** Il primo giorno di n mesi dopo (AAAA-MM-01). */
+export const mesePiu = (mese: string, n: number) => {
+  const d = new Date(`${mese.slice(0, 7)}-01T12:00:00Z`);
+  d.setUTCMonth(d.getUTCMonth() + n);
+  return d.toISOString().slice(0, 10);
+};
+/** "Dicembre 2026" */
+export const nomeMese = (mese: string) =>
+  maiuscola(new Date(`${mese.slice(0, 7)}-01T12:00:00Z`).toLocaleDateString('it-IT', { month: 'long', year: 'numeric', timeZone: 'UTC' }));
+/** Una data senza ora (AAAA-MM-GG) come "23/12/2026". */
+export const giorno = (s: string | null) => (s ? s.slice(0, 10).split('-').reverse().join('/') : '—');
