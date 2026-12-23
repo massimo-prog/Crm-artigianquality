@@ -2,11 +2,12 @@ import { useCallback, useEffect, useState } from 'react';
 import { sb } from '../lib/supabase';
 import { testoErrore } from '../lib/errori';
 import { Msg } from '../lib/Msg';
-import { data, dataOra, giornoVicino, kgAlMese, luogo, maiuscola, oggi } from '../lib/formato';
+import { data, giornoVicino, kgAlMese, luogo, maiuscola } from '../lib/formato';
 import { CampiAttivita } from '../lib/CampiAttivita';
-import { CampiAzione, istante, type BozzaAzione } from '../lib/CampiAzione';
-import { PASSO_VUOTO, ProssimoPasso, SceltaPasso, type BozzaPasso } from '../lib/ProssimoPasso';
-import { NOMI_AZIONE, NOMI_STATO, vende, type Azione, type DatiAttivita, type Messaggio, type Opportunita, type Profilo } from '../lib/tipi';
+import { ProssimoPasso } from '../lib/ProssimoPasso';
+import { RegistraAzione, Storico } from '../lib/RegistraAzione';
+import { NOMI_STATO, vende, type Azione, type DatiAttivita, type Messaggio, type Opportunita, type Profilo } from '../lib/tipi';
+import { SchedaCliente } from './SchedaCliente';
 
 type Pannello = 'modifica' | 'vinta' | 'persa' | null;
 
@@ -26,8 +27,9 @@ export function SchedaOpportunita({ id, profilo, agenti, avviso, onOrdine, onInd
   const [msg, setMsg] = useState<Messaggio | null>(avviso);
   const [pannello, setPannello] = useState<Pannello>(null);
   const [attesa, setAttesa] = useState(false);
-  const [bozza, setBozza] = useState<BozzaAzione>({ tipo: 'telefonata', quando: '', note: '' });
-  const [passo, setPasso] = useState<BozzaPasso>(PASSO_VUOTO);
+  /** Il cliente nato da qui, se è ancora di chi guarda. */
+  const [cliente, setCliente] = useState<number | null>(null);
+  const [sulCliente, setSulCliente] = useState(false);
 
   const carica = useCallback(async () => {
     const [r, a, ord] = await Promise.all([
@@ -38,7 +40,11 @@ export function SchedaOpportunita({ id, profilo, agenti, avviso, onOrdine, onInd
     const err = r.error ?? a.error;
     if (err) return setMsg({ e: true, t: testoErrore(err) });
     if (!r.data) return onIndietro({ e: true, t: 'Questa opportunità non è più visibile: l’ha presa un altro agente o è stata tolta.' });
-    setO(r.data as Opportunita);
+    const opp = r.data as Opportunita;
+    const cli = opp.stato === 'vinta' && opp.cliente_id !== null
+      ? await sb().from('clienti').select('id').eq('id', opp.cliente_id).maybeSingle() : null;
+    setO(opp);
+    setCliente(cli?.data?.id ?? null);
     setAzioni(a.data as Azione[]);
     setOrdine(ord.data?.[0]?.id ?? null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -64,19 +70,12 @@ export function SchedaOpportunita({ id, profilo, agenti, avviso, onOrdine, onInd
   const indietro = <button className="b sec auto" style={{ marginBottom: 10 }} onClick={() => onIndietro()}>‹ Elenco</button>;
   if (!o) return <>{indietro}<Msg m={msg} /><p className="m">Caricamento…</p></>;
 
+  if (sulCliente && cliente !== null) {
+    return <SchedaCliente id={cliente} profilo={profilo} onOrdine={onOrdine} onIndietro={(m) => { setSulCliente(false); setMsg(m ?? null); carica(); }} />;
+  }
+
   const posso = admin || o.agente_id === profilo.id;
   const aperta = o.stato === 'nuova' || o.stato === 'assegnata';
-
-  async function registra() {
-    const fatto = `${NOMI_AZIONE[bozza.tipo]} ${bozza.tipo === 'altro' ? 'registrato' : 'registrata'}.`;
-    if (await esegui('registra_azione', {
-      p_id: id, p_tipo: bozza.tipo, p_note: bozza.note, p_quando: istante(bozza.quando),
-      ...(passo.quando && { p_passo_il: passo.quando, p_passo: passo.testo }),
-    }, passo.quando ? `${fatto} Prossimo passo: ${giornoVicino(passo.quando)}.` : fatto)) {
-      setBozza({ tipo: bozza.tipo, quando: '', note: '' });
-      setPasso(PASSO_VUOTO);
-    }
-  }
 
   async function elimina() {
     if (!window.confirm(`Eliminare ${o!.nome} e tutto il suo storico? Se non è andata a buon fine conviene segnarla come persa.`)) return;
@@ -161,34 +160,18 @@ export function SchedaOpportunita({ id, profilo, agenti, avviso, onOrdine, onInd
         </div>
       )}
 
-      {posso && o.stato !== 'nuova' && o.stato !== 'persa' && (
+      {posso && o.stato === 'assegnata' && (
+        <RegistraAzione passoIl={o.passo_il} attesa={attesa} onSalva={(a, ok) => esegui('registra_azione', { p_id: id, ...a }, ok)} />
+      )}
+      {o.stato === 'vinta' && cliente !== null && (
         <div className="c">
-          <b>Registra un’azione</b>
-          <CampiAzione a={bozza} cambia={setBozza} />
-          {o.stato === 'assegnata' && (
-            <div style={{ marginBottom: 8 }}>
-              <span className="m">E poi? Il prossimo passo finisce in Agenda</span>
-              <SceltaPasso p={passo} cambia={setPasso} facoltativo />
-              {o.passo_il && !passo.quando && (
-                <div className="m">{o.passo_il > oggi() ? `Resta quello già fissato: ${giornoVicino(o.passo_il)}.` : 'Salvando, quello già fissato risulta fatto.'}</div>
-              )}
-            </div>
-          )}
-          <button className="b" disabled={attesa || !bozza.note.trim()} onClick={registra}>Salva nello storico</button>
+          <b>È diventato cliente</b>
+          <div className="m">Telefonate, visite e prossimi passi continuano nella scheda del cliente.</div>
+          <button className="b" style={{ marginTop: 8 }} onClick={() => setSulCliente(true)}>Apri il cliente</button>
         </div>
       )}
 
-      <div className="c">
-        <b>Storico</b>
-        {azioni.map((a) => (a.tipo === 'evento' ? (
-          <div className="passo m" key={a.id}>{dataOra(a.quando)} · {a.note}</div>
-        ) : (
-          <div className="passo azione" key={a.id}>
-            <b>{NOMI_AZIONE[a.tipo]}</b> <span className="m">{dataOra(a.quando)}{a.autore_nome ? ` · ${a.autore_nome}` : ''}</span>
-            <div className="nota">{a.note}</div>
-          </div>
-        )))}
-      </div>
+      <Storico azioni={azioni} />
     </>
   );
 }

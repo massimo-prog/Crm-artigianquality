@@ -8,6 +8,7 @@ import { usaAgenti } from '../lib/usaAgenti';
 import {
   NOMI_STATO_ORDINE, type ClienteElenco, type LavoroAgente, type Messaggio, type Opportunita, type OrdineInviato, type Profilo,
 } from '../lib/tipi';
+import { SchedaCliente } from './SchedaCliente';
 import { SchedaOpportunita } from './SchedaOpportunita';
 
 const PAGINA = 50;
@@ -124,6 +125,7 @@ function DettaglioAgente({ a, periodo, scegliPeriodo, profilo, onOrdine, onCambi
   const [elenco, setElenco] = useState<Elenco | null>(null);
   const [totale, setTotale] = useState(0);
   const [opp, setOpp] = useState<number | null>(null);
+  const [cliente, setCliente] = useState<number | null>(null);
   const [msg, setMsg] = useState<Messaggio | null>(null);
   const giro = useRef(0);
 
@@ -169,6 +171,17 @@ function DettaglioAgente({ a, periodo, scegliPeriodo, profilo, onOrdine, onCambi
     );
   }
 
+  if (cliente !== null) {
+    return (
+      <SchedaCliente
+        id={cliente}
+        profilo={profilo}
+        onOrdine={onOrdine}
+        onIndietro={(m) => { setCliente(null); setMsg(m ?? null); carica(); onCambiato(); }}
+      />
+    );
+  }
+
   const pronto = elenco?.s === sezione ? elenco : null;
   return (
     <>
@@ -198,7 +211,10 @@ function DettaglioAgente({ a, periodo, scegliPeriodo, profilo, onOrdine, onCambi
       ))}
       {pronto?.s === 'clienti' && pronto.righe.map((c) => (
         <div className="c" key={c.id}>
-          <b>{c.ragione_sociale}</b>
+          <button className="apri" onClick={() => setCliente(c.id)}>
+            <b>{c.ragione_sociale}</b>
+            <span className="m">{c.n_azioni === 0 ? 'Nessuna azione registrata da cliente' : `${quanti(c.n_azioni, 'azione', 'azioni')}, ultima il ${data(c.ultima_azione)}`}</span>
+          </button>
           <DatiCliente c={c} />
         </div>
       ))}
