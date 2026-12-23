@@ -1,0 +1,32 @@
+{
+  "aggiornato": "2026-12-23",
+  "totale": 18320,
+  "con_telefono": 4198,
+  "con_indirizzo": 8272,
+  "salumeria": 2142,
+  "macelleria": 4736,
+  "enoteca": 3073,
+  "bottega": 8369,
+  "escluse": {
+    "senza nome": 4985,
+    "catena": 986,
+    "altro tipo": 178,
+    "fuori dai comuni": 396
+  },
+  "confini": {
+    "province": 109,
+    "comuni": 7894
+  },
+  "comuni_non_riconosciuti": [
+    "Camino Monferrato",
+    "Castro",
+    "Cosio di Arroscia",
+    "Paterno",
+    "Paternò",
+    "Reggio Emilia",
+    "Samone",
+    "Santu Diadòru/San Teodoro",
+    "Tre Ville",
+    "Vodo di Cadore"
+  ]
+}
