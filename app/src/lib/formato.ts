@@ -18,3 +18,14 @@ export const kg = (n: number) => `${Number(n).toLocaleString('it-IT', { maximumF
 /** "Mortadella Classica 13 kg" */
 export const nomeProdotto = (p: { nome: string; peso_kg: number }) => `${p.nome} ${kg(p.peso_kg)}`;
 export const kgAlMese = (n: number) => `${Number(n).toLocaleString('it-IT')} kg al mese`;
+/** "1 giorno", "22 giorni" */
+export const giorni = (n: number) => {
+  const g = Math.round(Number(n));
+  return g === 1 ? '1 giorno' : `${g.toLocaleString('it-IT')} giorni`;
+};
+/** Il giorno di n giorni fa (AAAA-MM-GG), in Italia. */
+export const giorniFa = (n: number, da = oggi()) => {
+  const d = new Date(`${da}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - n);
+  return d.toISOString().slice(0, 10);
+};

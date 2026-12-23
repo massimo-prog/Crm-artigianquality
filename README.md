@@ -11,7 +11,7 @@ clienti, ordini e provvigioni sul fatturato emesso. Supabase (regione UE) + web 
 | --- | --- | --- |
 | 1. Base | Login, ruoli, permessi per riga, agenti, zone CAP | Online |
 | 2. Opportunità | Opportunità, storico azioni, importazione, clienti, richieste | Online |
-| 3. Ordini | Listino, modulo d'ordine, invio email | In revisione |
+| 3. Ordini | Listino, modulo d'ordine, invio email | Online |
 | 4. Fatture e provvigioni | Importazione, vista provvigioni, estratti | Da fare |
 
 ## Fase 1 in breve
@@ -61,6 +61,15 @@ clienti, ordini e provvigioni sul fatturato emesso. Supabase (regione UE) + web 
   Brevo accetta l'email; da lì il database rifiuta ogni modifica finché l'amministratore non lo riapre.
 - **Sconti oltre il tetto** (15%, in Impostazioni): l'invio è bloccato finché l'amministratore non approva la richiesta.
 - Regole e permessi: `supabase/migrations/20261222190000_fase3_ordini.sql`.
+
+## Clienti e lavoro degli agenti
+
+- **Scheda cliente**: ultimo ordine, ordine medio e tempo medio di riacquisto (dal secondo ordine). L'elenco si ordina e si
+  filtra per ognuno (vista `clienti_elenco`). Chi segue il cliente ne corregge i dati (`modifica_cliente`).
+- **Quali ordini contano**: solo quelli inviati, con la data del primo invio. Un ordine riaperto non conta finché non riparte.
+  Più ordini nello stesso giorno valgono come un solo acquisto per il tempo di riacquisto. Importi stimati, senza IVA.
+- **Agenti > Lavoro** (solo amministratore): opportunità in corso, clienti e ordini di ogni agente (`lavoro_agenti`).
+  Un ordine resta all'agente che l'ha fatto, anche se il cliente passa a un altro.
 
 Come metterla online: [docs/SETUP.md](docs/SETUP.md).
 

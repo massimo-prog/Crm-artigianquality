@@ -5,9 +5,24 @@ import { Msg } from '../lib/Msg';
 import { gestioneUtenti, passwordProvvisoria } from '../lib/funzioni';
 import { data, oggi, perc } from '../lib/formato';
 import { nomeRuolo, vende, type Aliquota, type Messaggio, type Profilo, type Ruolo } from '../lib/tipi';
+import { LavoroAgenti } from './LavoroAgenti';
 
-/** Scheda amministratore: account degli agenti, sub-agenti e aliquote. */
-export function Agenti({ mioId, onProfilo }: { mioId: string; onProfilo: () => void }) {
+/** Scheda amministratore: il lavoro di ogni agente e la gestione degli account. */
+export function Agenti({ profilo, onProfilo, onOrdine }: { profilo: Profilo; onProfilo: () => void; onOrdine: (id: number) => void }) {
+  const [vista, setVista] = useState<'lavoro' | 'account'>('lavoro');
+  return (
+    <>
+      <div className="seg" role="group" aria-label="Agenti">
+        <button className={vista === 'lavoro' ? 'on' : ''} aria-pressed={vista === 'lavoro'} onClick={() => setVista('lavoro')}>Lavoro</button>
+        <button className={vista === 'account' ? 'on' : ''} aria-pressed={vista === 'account'} onClick={() => setVista('account')}>Account e provvigioni</button>
+      </div>
+      {vista === 'lavoro' ? <LavoroAgenti profilo={profilo} onOrdine={onOrdine} /> : <Account mioId={profilo.id} onProfilo={onProfilo} />}
+    </>
+  );
+}
+
+/** Account degli agenti, sub-agenti e aliquote. */
+function Account({ mioId, onProfilo }: { mioId: string; onProfilo: () => void }) {
   const [profili, setProfili] = useState<Profilo[]>([]);
   const [aliquote, setAliquote] = useState<Aliquota[]>([]);
   const [nCap, setNCap] = useState<Record<string, number>>({});
