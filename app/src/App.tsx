@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from './lib/supabase';
 import type { Config, Profilo } from './lib/tipi';
+import logo from './logo.svg';
 import { Login } from './pages/Login';
 import { Mfa } from './pages/Mfa';
 import { Agenti } from './pages/Agenti';
@@ -92,7 +93,7 @@ export function App() {
     case 'caricamento':
       return <Guscio><p className="m">Caricamento…</p></Guscio>;
     case 'fuori':
-      return <Guscio><Login /></Guscio>;
+      return <Guscio accesso><Login /></Guscio>;
     case 'senza-profilo':
     case 'disattivato':
       return (
@@ -143,11 +144,19 @@ export function App() {
   }
 }
 
-function Guscio({ children }: { children: React.ReactNode }) {
+function Guscio({ accesso, children }: { accesso?: boolean; children: React.ReactNode }) {
   return (
-    <div className="w">
-      <h1>Rete commerciale</h1>
-      {children}
-    </div>
+    <>
+      <header className={accesso ? 'testata accesso' : 'testata'}>
+        <div className="w">
+          <img src={logo} alt="Artigianquality, laboratorio di mortadelle" />
+          {!accesso && <h1>Rete commerciale</h1>}
+        </div>
+      </header>
+      <main className={accesso ? 'w accesso' : 'w'}>
+        {accesso && <h1>Rete commerciale</h1>}
+        {children}
+      </main>
+    </>
   );
 }

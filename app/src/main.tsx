@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { attivaAggiornamenti } from './lib/aggiornamento';
 import { applicaTema } from './lib/tema';
+import '@fontsource-variable/eb-garamond';
 import './styles.css';
 
 applicaTema();
