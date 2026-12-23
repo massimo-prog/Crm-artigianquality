@@ -1,8 +1,8 @@
-/* Identità Artigianquality: bordeaux del logo, crema del catalogo 2026, Garamond del listino nei titoli.
+/* Identità Artigianquality: bordeaux del logo, sfondo bianco, Garamond del listino nei titoli.
    --ac è per testi e bordi, --pieno per gli sfondi con scritte bianche. Disposizione ripresa da crm-prototipo.html. */
-:root{--bg:#fdf8e8;--card:#fff;--tx:#231a1c;--mut:#6d6260;--bd:#e8dec4;--ac:#832438;--pieno:#832438;--acbg:#faefcb;--er:#b3261e;--erbg:#fbe3dc;--titoli:"EB Garamond Variable",Garamond,Georgia,serif;box-sizing:border-box;padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1b1517;--card:#261d20;--tx:#f3ebe2;--mut:#a99c97;--bd:#40333a;--ac:#eda3b9;--pieno:#9a2c44;--acbg:#3b2d28;--er:#f2b8b5;--erbg:#5a231c}}
-:root[data-theme="dark"]{--bg:#1b1517;--card:#261d20;--tx:#f3ebe2;--mut:#a99c97;--bd:#40333a;--ac:#eda3b9;--pieno:#9a2c44;--acbg:#3b2d28;--er:#f2b8b5;--erbg:#5a231c}
+:root{--bg:#fff;--campo:#f7f6f6;--card:#fff;--tx:#231a1c;--mut:#6b6466;--bd:#e4e1e1;--ac:#832438;--pieno:#832438;--acbg:#f2efef;--er:#b3261e;--erbg:#fbe3dc;--titoli:"EB Garamond Variable",Garamond,Georgia,serif;box-sizing:border-box;padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1b1517;--campo:#1b1517;--card:#261d20;--tx:#f3ebe2;--mut:#a99c97;--bd:#40333a;--ac:#eda3b9;--pieno:#9a2c44;--acbg:#3b2d28;--er:#f2b8b5;--erbg:#5a231c}}
+:root[data-theme="dark"]{--bg:#1b1517;--campo:#1b1517;--card:#261d20;--tx:#f3ebe2;--mut:#a99c97;--bd:#40333a;--ac:#eda3b9;--pieno:#9a2c44;--acbg:#3b2d28;--er:#f2b8b5;--erbg:#5a231c}
 *{box-sizing:border-box}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif}
@@ -19,7 +19,7 @@ nav{display:flex;gap:6px;margin-bottom:12px;overflow-x:auto}
 nav button{flex:1 0 auto;padding:9px 11px;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;font:inherit;font-size:13px;font-weight:600}
 nav button.on{background:var(--pieno);color:#fff;border-color:var(--pieno)}
 .c{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:10px}
-input,select,textarea{width:100%;padding:9px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit;margin-bottom:8px}
+input,select,textarea{width:100%;padding:9px;border:1px solid var(--bd);border-radius:8px;background:var(--campo);color:var(--tx);font:inherit;margin-bottom:8px}
 .r{display:flex;gap:8px}.r>*{flex:1}
 .b{padding:10px;border:0;border-radius:8px;background:var(--pieno);color:#fff;font:inherit;font-weight:600;width:100%}
 .m{color:var(--mut);font-size:13px}
