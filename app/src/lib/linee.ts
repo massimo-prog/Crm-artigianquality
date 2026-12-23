@@ -16,3 +16,6 @@ export function lineaDi(nome: string): { colore: string; foto: string } | null {
   const l = LINEE.find(([r]) => r.test(nome));
   return l ? { colore: l[1], foto: l[2] } : null;
 }
+
+/** "Mortadella Mora Mora" diventa "Mora Mora", dove lo spazio è poco. */
+export const nomeBreve = (nome: string) => nome.replace(/^Mortadella /i, '');

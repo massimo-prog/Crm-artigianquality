@@ -97,7 +97,7 @@ function Avanzamento({ a, mese }: { a: FatturatoAgente; mese: string }) {
   );
 }
 
-function Barra({ nome, valore, obiettivo }: { nome: string; valore: number; obiettivo: number | null }) {
+export function Barra({ nome, valore, obiettivo }: { nome: string; valore: number; obiettivo: number | null }) {
   // Per difetto: 100% solo quando l'obiettivo è davvero raggiunto.
   const quota = obiettivo ? Math.floor((valore / Number(obiettivo)) * 100) : 0;
   return (

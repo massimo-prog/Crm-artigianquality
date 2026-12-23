@@ -364,3 +364,74 @@ export interface RigaOrdine {
   nota: string | null;
   imponibile: number;
 }
+
+/** Riga della funzione campioni_elenco: è di un'opportunità o di un cliente, mai di entrambi. */
+export interface Campione {
+  id: number;
+  opportunita_id: number | null;
+  cliente_id: number | null;
+  nome: string;
+  comune: string | null;
+  provincia: string | null;
+  agente_nome: string | null;
+  consegnato_il: string;
+  prodotti: string[];
+  note: string | null;
+  autore_nome: string | null;
+  /** L'opportunità è stata persa. */
+  persa: boolean;
+  /** Il primo ordine arrivato grazie ai campioni, se c'è. */
+  ordine_id: number | null;
+  ordine_il: string | null;
+}
+
+/** Funzione campioni_riepilogo: conta le attività, non le consegne. */
+export interface RiepilogoCampioni {
+  consegne: number;
+  attivita: number;
+  ordinato: number;
+  prodotti: { nome: string; attivita: number; comprato: number }[];
+}
+
+/** Una provincia o un comune; vuoto se la sede non ce l'ha. */
+export interface ZonaVendite {
+  zona: string;
+  kg: number;
+  importo: number;
+  clienti: number;
+  migliori: { nome: string; kg: number }[];
+}
+
+/** Funzione vendite_prodotti: ordini inviati, stimati e senza IVA. */
+export interface VenditeProdotti {
+  prodotti: { nome: string; kg: number; importo: number; clienti: number; formati: { peso_kg: number; pezzi: number; kg: number }[] }[];
+  province: ZonaVendite[];
+  comuni: ZonaVendite[];
+  non_venduti: string[];
+}
+
+/** Riga della funzione prodotti_cliente: ogni prodotto del listino visto dal cliente. */
+export interface ProdottoCliente {
+  nome: string;
+  kg: number;
+  ordini: number;
+  ultimo: string | null;
+  assaggiato_il: string | null;
+}
+
+export interface OpportunitaChiusa {
+  id: number;
+  nome: string;
+  agente: string | null;
+  motivo: string | null;
+  volume_kg: number | null;
+}
+
+/** Funzione cruscotto: opportunità chiuse e clienti acquisiti nel mese. */
+export interface DatiCruscotto {
+  /** Oggi, non alla fine del mese scelto. */
+  in_corso: number;
+  vinte: OpportunitaChiusa[];
+  perse: OpportunitaChiusa[];
+  nuovi: { id: number; nome: string; agente: string | null; acquisito_il: string; ordini: number }[];
+}

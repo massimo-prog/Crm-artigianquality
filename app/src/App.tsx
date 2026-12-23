@@ -11,11 +11,13 @@ import { Zone } from './pages/Zone';
 import { LeMieZone } from './pages/LeMieZone';
 import { Account } from './pages/Account';
 import { Agenda } from './pages/Agenda';
+import { Cruscotto } from './pages/Cruscotto';
 import { Opportunita } from './pages/Opportunita';
 import { TrovaClienti } from './pages/TrovaClienti';
 import { Clienti } from './pages/Clienti';
 import { Ordini } from './pages/Ordini';
 import { Provvigioni } from './pages/Provvigioni';
+import { Vendite } from './pages/Vendite';
 import { Richieste } from './pages/Richieste';
 
 type Stato =
@@ -138,9 +140,9 @@ export function App() {
       const admin = profilo.ruolo === 'amministratore';
       const trova: [string, string][] = admin || stato.config?.ricerca_clienti ? [['trova', 'Trova clienti']] : [];
       const T: [string, string][] = admin
-        ? [['agenda', 'Agenda'], ['opportunita', 'Opportunità'], ...trova, ['ordini', 'Ordini'], ['clienti', 'Clienti'], ['richieste', inAttesa ? `Richieste (${inAttesa})` : 'Richieste'], ['agenti', 'Agenti'], ['zone', 'Zone'], ['account', 'Impostazioni']]
+        ? [['agenda', 'Agenda'], ['cruscotto', 'Cruscotto'], ['opportunita', 'Opportunità'], ...trova, ['ordini', 'Ordini'], ['clienti', 'Clienti'], ['richieste', inAttesa ? `Richieste (${inAttesa})` : 'Richieste'], ['agenti', 'Agenti'], ['zone', 'Zone'], ['account', 'Impostazioni']]
         : profilo.ruolo === 'logistica' ? [['ordini', 'Ordini'], ['account', 'Profilo']]
-        : [['agenda', daFare ? `Agenda (${daFare})` : 'Agenda'], ['opportunita', 'Opportunità'], ...trova, ['ordini', 'Ordini'], ['clienti', 'Clienti'], ['provvigioni', 'Provvigioni'], ['richieste', 'Richieste'], ['miezone', 'Le mie zone'], ['account', 'Profilo']];
+        : [['agenda', daFare ? `Agenda (${daFare})` : 'Agenda'], ['opportunita', 'Opportunità'], ...trova, ['ordini', 'Ordini'], ['clienti', 'Clienti'], ['vendite', 'Vendite'], ['provvigioni', 'Provvigioni'], ['richieste', 'Richieste'], ['miezone', 'Le mie zone'], ['account', 'Profilo']];
       const corrente = T.some((t) => t[0] === tab) ? tab : T[0][0];
       const apriOrdine = (id: number) => { setOrdine(id); setTab('ordini'); };
       return (
@@ -151,10 +153,12 @@ export function App() {
             ))}
           </nav>
           {corrente === 'agenda' && <Agenda profilo={profilo} onOrdine={apriOrdine} onCambiata={contaAgenda} />}
+          {corrente === 'cruscotto' && <Cruscotto profilo={profilo} onOrdine={apriOrdine} />}
           {corrente === 'opportunita' && <Opportunita profilo={profilo} haSub={stato.haSub} onOrdine={apriOrdine} />}
           {corrente === 'trova' && <TrovaClienti profilo={profilo} config={stato.config} onConfig={() => carica(session)} />}
           {corrente === 'ordini' && <Ordini profilo={profilo} config={stato.config} aperto={ordine} onApri={setOrdine} />}
           {corrente === 'clienti' && <Clienti profilo={profilo} onOrdine={apriOrdine} />}
+          {corrente === 'vendite' && <Vendite profilo={profilo} onOrdine={apriOrdine} />}
           {corrente === 'provvigioni' && <Provvigioni admin={false} onOrdine={apriOrdine} />}
           {corrente === 'richieste' && <Richieste profilo={profilo} onDecisa={contaRichieste} onOrdine={apriOrdine} />}
           {corrente === 'agenti' && <Agenti profilo={profilo} onProfilo={() => carica(session)} onOrdine={apriOrdine} />}

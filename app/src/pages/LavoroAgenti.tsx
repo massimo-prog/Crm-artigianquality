@@ -3,7 +3,8 @@ import { sb } from '../lib/supabase';
 import { testoErrore } from '../lib/errori';
 import { Msg } from '../lib/Msg';
 import { DatiCliente } from '../lib/DatiCliente';
-import { data, euro2, giorniFa, kg, kgAlMese, luogo } from '../lib/formato';
+import { data, euro2, kg, kgAlMese, luogo, quanti } from '../lib/formato';
+import { inizio, SceltaPeriodo, type Periodo } from '../lib/SceltaPeriodo';
 import { usaAgenti } from '../lib/usaAgenti';
 import {
   NOMI_STATO_ORDINE, type ClienteElenco, type LavoroAgente, type Messaggio, type Opportunita, type OrdineInviato, type Profilo,
@@ -12,10 +13,6 @@ import { SchedaCliente } from './SchedaCliente';
 import { SchedaOpportunita } from './SchedaOpportunita';
 
 const PAGINA = 50;
-const PERIODI = { 30: 'Ultimi 30 giorni', 90: 'Ultimi 90 giorni', 365: 'Ultimi 12 mesi', 0: 'Da sempre' } as const;
-type Periodo = keyof typeof PERIODI;
-const inizio = (p: Periodo) => (p === 0 ? null : giorniFa(p));
-const quanti = (n: number, uno: string, tanti: string) => `${n} ${n === 1 ? uno : tanti}`;
 
 /** Solo amministratore: opportunità in corso, clienti e ordini di ogni agente. */
 export function LavoroAgenti({ profilo, onOrdine }: { profilo: Profilo; onOrdine: (id: number) => void }) {
@@ -38,14 +35,7 @@ export function LavoroAgenti({ profilo, onOrdine }: { profilo: Profilo; onOrdine
   }, [carica]);
 
   const scelto = righe?.find((r) => r.agente_id === aperto);
-  const scegliPeriodo = (
-    <label className="m">
-      Periodo di ordini, azioni e opportunità vinte
-      <select style={{ marginTop: 2 }} value={periodo} onChange={(e) => setPeriodo(Number(e.target.value) as Periodo)}>
-        {([30, 90, 365, 0] as Periodo[]).map((p) => <option key={p} value={p}>{PERIODI[p]}</option>)}
-      </select>
-    </label>
-  );
+  const scegliPeriodo = <SceltaPeriodo nome="Periodo di ordini, azioni e opportunità vinte" periodo={periodo} onCambia={setPeriodo} />;
 
   if (scelto) {
     return (

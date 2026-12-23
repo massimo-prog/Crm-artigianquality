@@ -17,6 +17,7 @@ clienti, ordini e provvigioni sul fatturato emesso. Supabase (regione UE) + web 
 | 5. Ricerca clienti | Negozi da OpenStreetMap da trasformare in opportunità | Pronta |
 | Clienti acquisiti | Telefonate, visite ed email con lo storico, e il prossimo passo | Pronta |
 | Agenda | Prossimo passo di opportunità e clienti, clienti da risentire, opportunità ferme | Pronta |
+| Cruscotto, vendite e campioni | Il mese in una pagina, prodotti per zona, campioni diventati ordini | Pronta |
 | 4. Fatture | Importazione da TeamSystem, esportazione per la liquidazione | Da fare |
 
 ## Fase 1 in breve
@@ -121,6 +122,21 @@ clienti, ordini e provvigioni sul fatturato emesso. Supabase (regione UE) + web 
 - **Chi vede cosa**: l'amministratore tutti, in Agenti > Provvigioni; ogni agente solo le proprie; il capo agente il totale
   di ogni sub-agente, senza i clienti; la logistica nulla.
 - Regole e permessi: `supabase/migrations/20261223150000_provvigioni.sql`.
+
+## Cruscotto, vendite per prodotto e campioni
+
+- **Cruscotto** (solo amministratore): fatturato del mese e dell'anno sull'obiettivo (somma degli agenti attivi), classifica,
+  opportunità vinte e perse nel mese (`cruscotto`), clienti nuovi e clienti fermi da 30, 60, 90 o 180 giorni, a oggi.
+- **Motivi delle perse**: restano testo libero, ma l'app propone i più comuni (`app/src/lib/motivi.ts`) e conta quelli; gli altri
+  finiscono in "Altro motivo".
+- **Vendite per prodotto** (`vendite_prodotti`): kg e importi stimati degli ordini inviati, per provincia e comune della sede di
+  consegna. Non coincidono con il fatturato, che viene dalle fatture. L'agente vede solo le proprie, in Vendite.
+- **Cosa un cliente non ha provato** (`prodotti_cliente`): nella scheda del cliente, su tutta la sua storia.
+- **Campioni** (`campioni`, `campioni_prodotti`): si registrano dalla scheda di un'opportunità assegnata o di un cliente, per prodotto
+  e non per formato. Si possono togliere; lo storico conserva entrambi i passaggi. Tabelle senza permessi diretti, solo funzioni.
+- **Quando un campione è diventato ordine**: per un nuovo cliente col primo ordine inviato, qualunque prodotto contenga; per chi era
+  già cliente, con un ordine che contiene un prodotto assaggiato. Si contano le attività, non le consegne.
+- Regole e permessi: `supabase/migrations/20261223200000_cruscotto_vendite_campioni.sql`.
 
 ## Ricerca di nuovi clienti
 
