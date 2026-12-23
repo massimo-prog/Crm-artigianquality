@@ -63,14 +63,18 @@ test('clienti e opportunità già presenti si riconoscono e non si duplicano', a
   const piva = '00743110157';
   await t.sql(`insert into clienti (partita_iva, ragione_sociale, agente_id) values ($1, 'Verdi Carni Srl', $2)`, [piva, bianchi]);
   await t.sql(`insert into sedi_cliente (cliente_id, nome, cap) select id, 'Da Verdi', '40033' from clienti where partita_iva = $1`, [piva]);
+  await t.sql(`insert into opportunita (nome, cap) values ('Macelleria a mano', '40033')`);
   const righe = [
-    riga('n10', 'Ha cambiato nome'), riga('n30', 'macelleria  UNO'), riga('n31', 'Da Verdi'), riga('n32', 'VERDI CARNI S.R.L.'),
+    riga('n10', 'Ha cambiato nome'), riga('n30', 'macelleria  A MANO'), riga('n31', 'Da Verdi'), riga('n32', 'VERDI CARNI S.R.L.'),
     riga('n33', 'Altro nome', { partita_iva: piva }), riga('n34', 'Da Verdi', { cap: '20100' }), riga('n35', 'Nuova'),
   ];
   assert.deepEqual(await controlla(rossi, righe), { n10: 'aperta', n30: 'aperta', n31: 'cliente', n32: 'cliente', n33: 'cliente' });
   const r = await aggiungi(admin, righe);
   assert.equal(r.inserite, 2);
   assert.equal(r.saltate.length, 5);
+  // Due negozi diversi con lo stesso nome generico.
+  assert.equal((await aggiungi(rossi, [riga('n37', 'Alimentari'), riga('n38', 'Alimentari')])).inserite, 2);
+  assert.deepEqual(await controlla(rossi, [riga('n39', 'Alimentari')]), {});
   // Due volte la stessa nella stessa chiamata.
   assert.equal((await aggiungi(rossi, [riga('n36', 'Doppia'), riga('n36', 'Doppia')])).inserite, 1);
 });

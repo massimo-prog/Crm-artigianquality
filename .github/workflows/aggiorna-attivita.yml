@@ -32,7 +32,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/osm" && cd "$RUNNER_TEMP/osm"
           curl -fsSLR --retry 3 -o italia.osm.pbf https://download.openstreetmap.fr/extracts/europe/italy-latest.osm.pbf
           osmium tags-filter italia.osm.pbf nwr/shop=butcher,deli,cheese,convenience,grocery,food,farm,wine,alcohol -o negozi.osm.pbf
-          osmium tags-filter italia.osm.pbf r/admin_level=6,8 -o confini.osm.pbf
+          osmium tags-filter italia.osm.pbf r/admin_level=8 -o confini.osm.pbf
           osmium export negozi.osm.pbf -f geojsonseq -a type,id -o negozi.geojsonseq
           osmium export confini.osm.pbf -f geojsonseq --geometry-types=polygon -o confini.geojsonseq
           date -u -r italia.osm.pbf +%F > data.txt

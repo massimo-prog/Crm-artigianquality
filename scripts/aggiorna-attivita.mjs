@@ -14,6 +14,15 @@ export const CATEGORIE = {
   wine: 'enoteca', alcohol: 'enoteca',
 };
 
+// Supermercati e catene che sulla mappa non sono sempre segnati come tali: non comprano dagli agenti.
+const CATENE = /^(coop|dico|pam|md|sisa|sigma|ok sigma|coal|crai|spar|tigre|in ?s)$|\b(conad|incoop|despar|eurospar|carrefour|eurospin|naturasi|signorvino|lidl|todis|penny market|express gs|gs express|simply|altromercato|a ?& ?o|crai|sigma)\b/;
+const catena = (nome) => CATENE.test(nome.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/['’.]/g, ' ').replace(/\s+/g, ' ').trim());
+
+// Comuni che OpenStreetMap chiama in un altro modo.
+const ALTRI_NOMI = {
+  'Reggio Emilia': "Reggio nell'Emilia", 'Camino Monferrato': 'Camino', 'Cosio di Arroscia': "Cosio d'Arroscia", 'Vodo di Cadore': 'Vodo Cadore',
+};
+
 const semplice = (s) => (s ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]/g, '');
 const pulito = (s, max) => (s ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
 
@@ -86,7 +95,7 @@ export function trovaComuni(testo) {
     }
   }
   return (tag, prov) => {
-    const nomi = [tag['name:it'], tag.name, ...(tag.name ?? '').split(/\s*[-/]\s*/), tag.old_name];
+    const nomi = [ALTRI_NOMI[tag.name], tag['name:it'], tag.name, ...(tag.name ?? '').split(/\s*[-/]\s*/), tag.old_name];
     for (const n of nomi) {
       const c = perNome.get(semplice(n)) ?? [];
       if (c.length === 1) return c[0];
@@ -99,11 +108,11 @@ export function trovaComuni(testo) {
 
 /** Una riga dell'elenco, o il motivo per cui il negozio resta fuori. */
 export function leggiNegozio(tag, comune) {
-  const tipologia = CATEGORIE[tag.shop];
+  const tipologia = (tag.shop ?? '').split(';').map((s) => CATEGORIE[s.trim()]).find(Boolean);
   const nome = pulito(tag.name, 200);
   if (!tipologia) return 'altro tipo';
   if (!nome) return 'senza nome';
-  if (tag['brand:wikidata']) return 'catena'; // Carrefour Express, Conad City…: non comprano dagli agenti
+  if (tag['brand:wikidata'] || catena(nome)) return 'catena';
   if (!comune) return 'fuori dai comuni';
   const cap = (tag['addr:postcode'] ?? '').trim();
   const via = pulito(tag['addr:street'] ?? tag['addr:place'], 250);
@@ -132,14 +141,19 @@ async function genera(negozi, confini, data) {
   const radice = new URL('../app/', import.meta.url);
   const testoComuni = readFileSync(new URL('src/dati/comuni.txt', radice), 'utf8');
   const comuneDi = trovaComuni(testoComuni);
-  const aree = { 6: [], 8: [] };
+  const aree = [];
   for await (const o of oggetti(confini)) {
     const t = o.properties;
     if (!/Polygon$/.test(o.geometry.type) || t.boundary !== 'administrative' || !t['ref:ISTAT']) continue;
-    aree[t.admin_level]?.push(o);
+    if (t.admin_level === '8') aree.push(o);
   }
-  const provincia = mappa(aree[6]);
-  const area = mappa(aree[8]);
+  const area = mappa(aree);
+  // Le prime tre cifre del codice ISTAT sono la provincia: la sigla si impara dai comuni senza omonimi.
+  const sigle = new Map();
+  for (const a of aree) {
+    const c = comuneDi(a.properties);
+    if (c) sigle.set(a.properties['ref:ISTAT'].slice(0, 3), c.prov);
+  }
 
   const righe = new Map(testoComuni.trim().split('\n').map((r) => [r.split('|')[1], []]));
   const fuori = {};
@@ -152,7 +166,7 @@ async function genera(negozi, confini, data) {
     visti.add(fonte);
     const p = centro(o.geometry);
     const a = area(p);
-    const c = a ? comuneDi(a.properties, provincia(p)?.properties.ref) : null;
+    const c = a ? comuneDi(a.properties, sigle.get(a.properties['ref:ISTAT'].slice(0, 3))) : null;
     if (a && !c) senzaComune.add(a.properties.name);
     const n = leggiNegozio(t, c);
     if (typeof n === 'string') fuori[n] = (fuori[n] ?? 0) + 1;
@@ -177,7 +191,7 @@ async function genera(negozi, confini, data) {
   }
   const esito = {
     aggiornato: data, ...conta, escluse: fuori,
-    confini: { province: aree[6].length, comuni: aree[8].length }, comuni_non_riconosciuti: [...senzaComune].sort(),
+    confini_comuni: aree.length, comuni_non_riconosciuti: [...senzaComune].sort(),
   };
   writeFileSync(`${cartella}riepilogo.json`, JSON.stringify(esito, null, 2) + '\n');
   console.log(esito);

@@ -27,6 +27,26 @@ alter table public.opportunita add column if not exists fonte_id text;
 comment on column public.opportunita.fonte_id is 'Identificativo in OpenStreetMap, ad esempio n123, se nasce dalla ricerca di nuovi clienti.';
 create index if not exists opportunita_fonte_idx on public.opportunita (fonte_id);
 
+-- La vista va ricreata per avere la colonna nuova.
+drop view if exists public.opportunita_elenco;
+create view public.opportunita_elenco
+with (security_invoker = true)
+as
+select
+  o.*,
+  exists (select 1 from public.zone_cap z where z.cap = public.cap_zona(o.cap)) as zona_coperta,
+  p.nome as agente_nome,
+  coalesce(a.n, 0)::int as n_azioni,
+  a.ultima as ultima_azione
+from public.opportunita o
+left join public.profili p on p.id = o.agente_id
+left join lateral (
+  select count(*) as n, max(x.quando) as ultima
+  from public.azioni x where x.opportunita_id = o.id and x.tipo <> 'evento'
+) a on true;
+revoke all on public.opportunita_elenco from anon, authenticated;
+grant select on public.opportunita_elenco to authenticated;
+
 create table if not exists public.candidati_scartati (
   id         bigint generated always as identity primary key,
   fonte      text not null check (fonte ~ '^[nwr][0-9]{1,15}$'),
@@ -67,6 +87,8 @@ $$;
 --   esclusa  → scartata dall'amministratore, per tutti;
 --   scartata → scartata da chi cerca;
 --   persa    → è stata un'opportunità persa: si può riprovare.
+-- Due punti diversi della mappa con lo stesso nome ("Alimentari", "Macelleria") sono due negozi:
+-- il nome si confronta solo con ciò che non viene dalla mappa.
 create or replace function public.controlla_candidati(p_righe jsonb)
 returns table (fonte text, esito text)
 language plpgsql stable security definer set search_path = ''
@@ -100,7 +122,7 @@ begin
     select r.fonte, 1, 'cliente' from righe r join public.opportunita o on o.fonte_id = r.fonte and o.stato = 'vinta'
     union all
     select r.fonte, case when o.stato = 'persa' then 5 else 2 end, case when o.stato = 'persa' then 'persa' else 'aperta' end
-    from righe r join opp o on o.nome = r.nome and r.nome <> '' and public._stesso_cap(o.cap, r.cap)
+    from righe r join opp o on o.nome = r.nome and r.nome <> '' and o.fonte_id is null and public._stesso_cap(o.cap, r.cap)
     union all
     select r.fonte, case when o.stato = 'persa' then 5 else 2 end, case when o.stato = 'persa' then 'persa' else 'aperta' end
     from righe r join opp o on o.fonte_id = r.fonte
@@ -133,8 +155,8 @@ declare
   v_id bigint;
   v_ok int := 0;
   v_saltate jsonb := '[]'::jsonb;
+  v_esiti jsonb;
   r public.opportunita;
-  d record;
 begin
   if jsonb_typeof(p_righe) is distinct from 'array' or jsonb_array_length(p_righe) = 0 then
     raise exception 'Scegli almeno un''attività.' using errcode = '22023';
@@ -146,6 +168,8 @@ begin
     perform public._richiedi_agente(v_agente);
   end if;
   perform public._blocca_doppioni();
+  select coalesce(jsonb_object_agg(c.fonte, c.esito) filter (where c.fonte is not null), '{}'::jsonb) into v_esiti
+  from public.controlla_candidati(p_righe) c;
 
   for v_riga in select value from jsonb_array_elements(p_righe) loop
     v_motivo := null;
@@ -159,17 +183,14 @@ begin
       v_saltate := v_saltate || jsonb_build_object('nome', v_riga ->> 'nome', 'motivo', sqlerrm);
       continue;
     end;
-    select * into d from public._cerca_doppione(r, null);
     if not v_admin and not public._copre(v_utente, r.cap) then
       v_motivo := 'non è nelle tue zone';
-    elsif exists (select 1 from public.candidati_scartati s where s.fonte = v_fonte and s.per_tutti) then
-      v_motivo := 'è esclusa dall''amministratore';
-    elsif d.o_cliente is not null
-       or exists (select 1 from public.opportunita o where o.fonte_id = v_fonte and o.stato = 'vinta') then
-      v_motivo := 'è già un cliente';
-    elsif d.o_opp is not null
-       or exists (select 1 from public.opportunita o where o.fonte_id = v_fonte and o.stato in ('nuova', 'assegnata')) then
-      v_motivo := 'è già tra le opportunità aperte';
+    else
+      v_motivo := case v_esiti ->> v_fonte
+        when 'esclusa' then 'è esclusa dall''amministratore'
+        when 'cliente' then 'è già un cliente'
+        when 'aperta' then 'è già tra le opportunità aperte'
+      end;
     end if;
     if v_motivo is not null then
       v_saltate := v_saltate || jsonb_build_object('nome', r.nome, 'motivo', v_motivo);
@@ -180,6 +201,7 @@ begin
     if v_agente is not null then
       perform public._evento(v_id, 'Assegnata a ' || public._nome(v_agente));
     end if;
+    v_esiti := v_esiti || jsonb_build_object(v_fonte, 'aperta'); -- se è scritta due volte
     v_ok := v_ok + 1;
   end loop;
 
