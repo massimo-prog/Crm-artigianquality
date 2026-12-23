@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { creaDatabase } from './helpers.mjs';
 
-const migrazione = new URL('../../supabase/migrations/20261222190000_fase3_ordini.sql', import.meta.url);
+const migrazioni = ['20261222190000_fase3_ordini', '20261223130000_note_prodotti']
+  .map((f) => new URL(`../../supabase/migrations/${f}.sql`, import.meta.url));
 
 let t;
 let admin, rossi, verdi, cliente, classica, mora;
@@ -78,6 +79,26 @@ describe('Bozza', () => {
     await t.come(admin, `select salva_prodotto($1, 'Mortadella Mora Mora', 1.2, 27, true)`, [mora]);
     await t.come(rossi, 'select togli_riga($1, $2)', [o, r]);
     assert.equal(Number((await ordine(o)).totale), 416);
+  });
+
+  test('nota di preparazione: si scrive, resta se manca, si toglie, arriva nell\'email', async () => {
+    const o = await nuovo();
+    const salva = (r, nota, pezzi = 1, prod = classica) => uno(rossi, 'select salva_riga($1, $2, $3, $4, 0, $5)', [o, r, prod, pezzi, nota]);
+    const nota = async (r) => (await t.sql('select nota from righe_ordine where id = $1', [r])).rows[0].nota;
+    const r = await salva(null, '  Tagliata a metà ');
+    assert.equal(await nota(r), 'Tagliata a metà');
+    await riga(rossi, o, classica, 2, 0, r);
+    assert.equal(await nota(r), 'Tagliata a metà', 'app non aggiornata: la nota resta');
+    await salva(r, 'Sottovuoto', 1, mora);
+    assert.equal(await nota(r), 'Sottovuoto', 'anche cambiando prodotto');
+    await salva(r, '', 1, mora);
+    assert.equal(await nota(r), null);
+    await salva(r, 'Sottovuoto', 1, mora);
+    await t.sql(`update config set email_ufficio_ordini = 'ordini@esempio.it', email_mittente = 'crm@esempio.it'`);
+    const p = await prepara(rossi, o);
+    assert.equal(p.contenuto.righe[0].nota, 'Sottovuoto');
+    await t.sql('update config set email_ufficio_ordini = null, email_mittente = null');
+    await assert.rejects(t.come(verdi, `select salva_riga($1, $2, $3, 1, 0, 'x')`, [o, r, mora]), /non è tuo/);
   });
 
   test('righe sbagliate rifiutate', async () => {
@@ -248,6 +269,6 @@ test('nessuna funzione aperta ai visitatori; tutto in audit_log; migrazione ripe
   const foto = async () => Promise.all(['prodotti', 'ordini', 'righe_ordine', 'eventi_ordine', 'invii_ordine', 'richieste', 'config'].map(async (x) =>
     (await t.sql(`select md5(string_agg(x::text, '' order by x::text)) h from ${x} x`)).rows[0].h));
   const prima = await foto();
-  await t.sql(readFileSync(migrazione, 'utf8'));
+  for (const m of migrazioni) await t.sql(readFileSync(m, 'utf8'));
   assert.deepEqual(await foto(), prima);
 });

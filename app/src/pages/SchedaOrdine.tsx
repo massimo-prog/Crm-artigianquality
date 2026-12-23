@@ -127,6 +127,7 @@ export function SchedaOrdine({ id, admin, mioId, config, prodotti, onIndietro }:
           <div className="passo" key={r.id}>
             <div className="row"><span>{nomeProdotto(r)}</span><b>{euro2(r.imponibile)}</b></div>
             <div className="m">{r.pezzi} pz · {kg(r.pezzi * r.peso_kg)} · {euro2(r.prezzo_kg)}/kg{r.sconto > 0 ? ` · sconto ${perc(r.sconto)}` : ''}</div>
+            {r.nota && modifica !== r.id && <div className="nota">{r.nota}</div>}
             {daApprovare(r) && <div className="tag">Sconto oltre il {perc(tetto)}: da approvare</div>}
             {bozza && modifica !== r.id && (
               <div className="chips">
@@ -230,9 +231,9 @@ export function SchedaOrdine({ id, admin, mioId, config, prodotti, onIndietro }:
   );
 }
 
-interface DatiRiga { p_prodotto: number; p_pezzi: number; p_sconto: number }
+interface DatiRiga { p_prodotto: number; p_pezzi: number; p_sconto: number; p_nota: string }
 
-/** Prodotto, pezzi e sconto, con l'imponibile calcolato mentre si scrive. */
+/** Prodotto, pezzi, nota di preparazione e sconto, con l'imponibile calcolato mentre si scrive. */
 function ModuloRiga({ prodotti, riga, attesa, onSalva, onAnnulla }: {
   prodotti: Prodotto[];
   riga?: RigaOrdine;
@@ -242,6 +243,7 @@ function ModuloRiga({ prodotti, riga, attesa, onSalva, onAnnulla }: {
 }) {
   const [prodotto, setProdotto] = useState(riga ? String(riga.prodotto_id) : '');
   const [pezzi, setPezzi] = useState(riga ? String(riga.pezzi) : '');
+  const [nota, setNota] = useState(riga?.nota ?? '');
   const [sconto, setSconto] = useState(riga && riga.sconto > 0 ? String(riga.sconto).replace('.', ',') : '');
   const attivi = prodotti.filter((p) => p.attivo);
   const nomi = [...new Set(attivi.map((p) => p.nome))];
@@ -252,9 +254,10 @@ function ModuloRiga({ prodotti, riga, attesa, onSalva, onAnnulla }: {
   const valida = !!scelto && Number.isInteger(n) && n >= 1 && n <= 9999 && s >= 0 && s <= 100;
 
   async function salva() {
-    if (await onSalva({ p_prodotto: Number(prodotto), p_pezzi: n, p_sconto: s }) && !riga) {
+    if (await onSalva({ p_prodotto: Number(prodotto), p_pezzi: n, p_sconto: s, p_nota: nota }) && !riga) {
       setProdotto('');
       setPezzi('');
+      setNota('');
       setSconto('');
     }
   }
@@ -270,10 +273,9 @@ function ModuloRiga({ prodotti, riga, attesa, onSalva, onAnnulla }: {
           </optgroup>
         ))}
       </select>
-      <div className="r">
-        <label className="m">Pezzi<input inputMode="numeric" value={pezzi} onChange={(e) => setPezzi(e.target.value)} /></label>
-        <label className="m">Sconto %<input inputMode="decimal" placeholder="0" value={sconto} onChange={(e) => setSconto(e.target.value)} /></label>
-      </div>
+      <label className="m">Pezzi<input inputMode="numeric" value={pezzi} onChange={(e) => setPezzi(e.target.value)} /></label>
+      <label className="m">Note per la preparazione<textarea rows={2} maxLength={500} placeholder="Facoltative, ad esempio: tagliata a metà" value={nota} onChange={(e) => setNota(e.target.value)} /></label>
+      <label className="m">Sconto %<input inputMode="decimal" placeholder="0" value={sconto} onChange={(e) => setSconto(e.target.value)} /></label>
       <div className="row" style={{ marginBottom: 8 }}>
         <span className="m">{valida ? `${kg(n * scelto.peso_kg)} stimati` : 'Imponibile riga'}</span>
         <b>{valida ? euro2(imponibile(n, scelto.peso_kg, scelto.prezzo_kg, s)) : '—'}</b>
