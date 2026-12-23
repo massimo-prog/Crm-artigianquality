@@ -40,7 +40,7 @@ export function LeMieZone({ profilo }: { profilo: Profilo }) {
           {zone.length ? zone.map((z) => <span className="chip" key={z.cap}>{nomeZona(comuni, z.cap)}</span>) : <span className="m">Nessuna zona assegnata</span>}
         </div>
         <p className="m" style={{ margin: '8px 0 0' }}>
-          Queste sono le zone che ti ha assegnato l’amministratore. Per averne altre usa “Chiedi una nuova città” nella scheda Richieste.
+          Queste sono le zone che ti ha assegnato l’amministratore. Per averne altre apri la scheda Richieste e scegli “Una nuova zona”.
         </p>
       </div>
       {aliquota && (

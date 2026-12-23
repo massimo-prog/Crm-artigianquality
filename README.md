@@ -50,7 +50,8 @@ clienti, ordini e provvigioni sul fatturato emesso. Supabase (regione UE) + web 
   Un agente a cui ne manca una la chiede dallo stesso modulo, e l'amministratore approva da Richieste.
 - **Volume stimato** in kg al mese (`volume_stimato_kg`), al posto del valore in euro (scelta del 23/12/2026).
 - **Vinta** crea il cliente (partita IVA obbligatoria) o aggiunge una sede a un cliente dello stesso agente.
-- **Richieste**: opportunità fuori zona o già seguite, nuovi CAP, cambio agente di un cliente.
+- **Richieste**: opportunità fuori zona o già seguite, cambio agente di un cliente e, dalla scheda Richieste, nuova zona,
+  sconto maggiore per un cliente, nuova categoria o una richiesta libera, a cui l'amministratore risponde con una nota.
 - L'app legge le tabelle (Row Level Security) e scrive solo con le funzioni di
   `supabase/migrations/20261222170000_fase2_opportunita.sql`.
 
@@ -64,7 +65,9 @@ clienti, ordini e provvigioni sul fatturato emesso. Supabase (regione UE) + web 
 - **Invio**: la funzione `invia-ordine` manda l'email con Brevo, agente in copia. L'ordine diventa `inviato` solo se
   Brevo accetta l'email; da lì il database rifiuta ogni modifica finché l'amministratore non lo riapre.
 - **Sconti oltre il tetto** (15%, in Impostazioni): l'invio è bloccato finché l'amministratore non approva la richiesta.
-- Regole e permessi: `supabase/migrations/20261222190000_fase3_ordini.sql`.
+- **Sconto maggiore per un cliente** (`clienti.sconto_max`): se l'amministratore lo approva, gli ordini di quel cliente fino a
+  quella percentuale non chiedono altro. Resta al cliente se cambia agente; l'amministratore lo toglie da Clienti.
+- Regole e permessi: `supabase/migrations/20261222190000_fase3_ordini.sql` e `20261223170000_richieste_di_ogni_genere.sql`.
 
 ## Clienti e lavoro degli agenti
 
