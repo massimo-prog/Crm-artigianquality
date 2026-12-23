@@ -57,6 +57,7 @@ clienti, ordini e provvigioni sul fatturato emesso. Supabase (regione UE) + web 
 - **Si ordina a pezzi**: peso e imponibile sono stimati (pezzi × peso del formato × prezzo × sconto); il peso esatto è in fattura.
   Il prezzo si copia sulla riga, quindi un cambio di listino non tocca gli ordini esistenti.
 - **Stati**: `bozza` → `inviato` → `spedito` → `fatturato`. La bozza nasce da un'opportunità vinta o da Clienti > Nuovo ordine.
+- **Note per prodotto**: ogni riga ha una nota di preparazione, che arriva nell'email all'ufficio ordini.
 - **Invio**: la funzione `invia-ordine` manda l'email con Brevo, agente in copia. L'ordine diventa `inviato` solo se
   Brevo accetta l'email; da lì il database rifiuta ogni modifica finché l'amministratore non lo riapre.
 - **Sconti oltre il tetto** (15%, in Impostazioni): l'invio è bloccato finché l'amministratore non approva la richiesta.

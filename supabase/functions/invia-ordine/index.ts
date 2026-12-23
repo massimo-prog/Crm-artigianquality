@@ -23,6 +23,8 @@ interface Riga {
   prezzo_kg: number;
   sconto: number;
   imponibile: number;
+  /** Indicazioni per la preparazione. Manca se il database non è ancora aggiornato. */
+  nota?: string | null;
 }
 
 interface Contenuto {
@@ -76,7 +78,7 @@ function testo(c: Contenuto): string {
     ...dati(c).map(([k, v]) => `${k}: ${v}`),
     '',
     ...c.righe.map((r) =>
-      `- ${r.nome} ${numero(r.peso_kg)} kg | ${r.pezzi} pz (${numero(r.pezzi * r.peso_kg)} kg) | listino ${euro(r.prezzo_kg)}/kg | sconto ${numero(r.sconto)}% | imponibile ${euro(r.imponibile)}`),
+      `- ${r.nome} ${numero(r.peso_kg)} kg | ${r.pezzi} pz (${numero(r.pezzi * r.peso_kg)} kg) | listino ${euro(r.prezzo_kg)}/kg | sconto ${numero(r.sconto)}% | imponibile ${euro(r.imponibile)}${r.nota ? `\n  Preparazione: ${r.nota}` : ''}`),
     '',
     `Peso totale stimato: ${numero(c.kg)} kg`,
     `Imponibile totale stimato: ${euro(c.totale)}`,
@@ -95,7 +97,7 @@ ${c.modificato ? '<p style="padding:10px;background:#fbe9e7;color:#b3261e"><b>So
     `<tr><td style="padding:2px 12px 2px 0;color:#6b6b66;vertical-align:top">${k}</td><td style="padding:2px 0;white-space:pre-wrap">${esc(v)}</td></tr>`).join('')}</table>
 <table style="border-collapse:collapse;width:100%;max-width:760px"><tr>
 <th style="${prima}">Prodotto</th><th style="${cella}">Pezzi</th><th style="${cella}">Kg</th><th style="${cella}">Listino/kg</th><th style="${cella}">Sconto</th><th style="${cella}">Imponibile</th></tr>
-${c.righe.map((r) => `<tr><td style="${prima}">${esc(r.nome)} ${numero(r.peso_kg)} kg</td><td style="${cella}"><b>${r.pezzi}</b></td><td style="${cella}">${numero(r.pezzi * r.peso_kg)}</td><td style="${cella}">${euro(r.prezzo_kg)}</td><td style="${cella}">${numero(r.sconto)}%</td><td style="${cella}">${euro(r.imponibile)}</td></tr>`).join('\n')}
+${c.righe.map((r) => `<tr><td style="${prima}">${esc(r.nome)} ${numero(r.peso_kg)} kg${r.nota ? `<div style="margin-top:4px;white-space:pre-wrap"><b>Preparazione:</b> ${esc(r.nota)}</div>` : ''}</td><td style="${cella}"><b>${r.pezzi}</b></td><td style="${cella}">${numero(r.pezzi * r.peso_kg)}</td><td style="${cella}">${euro(r.prezzo_kg)}</td><td style="${cella}">${numero(r.sconto)}%</td><td style="${cella}">${euro(r.imponibile)}</td></tr>`).join('\n')}
 <tr><td style="${prima}"><b>Totale stimato</b></td><td style="${cella}"></td><td style="${cella}"><b>${numero(c.kg)}</b></td><td style="${cella}"></td><td style="${cella}"></td><td style="${cella}"><b>${euro(c.totale)}</b></td></tr></table>
 <p style="color:#6b6b66;font-size:13px">${AVVISO_PESO}</p></body></html>`;
 }

@@ -251,5 +251,7 @@ export interface RigaOrdine {
   pezzi: number;
   sconto: number;
   sconto_approvato: number | null;
+  /** Indicazioni per la preparazione. */
+  nota: string | null;
   imponibile: number;
 }

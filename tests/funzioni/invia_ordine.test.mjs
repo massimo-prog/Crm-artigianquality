@@ -71,6 +71,17 @@ test('la rettifica dichiara che sostituisce il precedente', async () => {
   assert.match(chiamate[1].b.htmlContent, /Sostituisce il precedente/);
 });
 
+test('le note di preparazione arrivano nell\'email; senza, non compare nulla', async () => {
+  await chiama();
+  assert.doesNotMatch(chiamate[1].b.textContent + chiamate[1].b.htmlContent, /Preparazione|undefined|null/);
+  chiamate = [];
+  const righe = [{ ...INVIO.contenuto.righe[0], nota: 'A metà, <sottovuoto>' }];
+  prepara = () => json(200, { ...INVIO, contenuto: { ...INVIO.contenuto, righe } });
+  await chiama();
+  assert.match(chiamate[1].b.textContent, /1\.374,40 €\n {2}Preparazione: A metà, <sottovuoto>/);
+  assert.match(chiamate[1].b.htmlContent, /Preparazione:<\/b> A metà, &lt;sottovuoto&gt;/);
+});
+
 test('Brevo rifiuta: ordine non inviato', async () => {
   brevo = () => json(401, { message: 'unrecognised IP address' });
   const r = await chiama();
