@@ -56,3 +56,11 @@ a.b{display:block;text-align:center;text-decoration:none}
 .azione{border-left:3px solid var(--ac);padding-left:10px}
 .nota{white-space:pre-wrap;overflow-wrap:anywhere}
 textarea{resize:vertical}
+
+/* Dati sugli ordini dei clienti e lavoro degli agenti */
+.dati{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.dati>span{display:block;min-width:0}
+.dati b{display:block;font-size:14px}
+.dati small{display:block;color:var(--mut);font-size:12px}
+.filtri label.m{margin-top:4px}
+.filtri input,.filtri select{margin-top:2px}

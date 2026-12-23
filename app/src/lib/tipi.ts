@@ -143,6 +143,46 @@ export interface Cliente {
   sedi_cliente: Sede[];
 }
 
+/** Dati calcolati sugli ordini inviati di un cliente (vista clienti_elenco). */
+export interface DatiOrdini {
+  n_ordini: number;
+  ultimo_ordine: string | null;
+  /** Imponibile stimato, senza IVA. */
+  ordine_medio: number | null;
+  /** Giorni medi tra un ordine e il successivo: c'è dal secondo ordine. */
+  giorni_riacquisto: number | null;
+}
+
+/** Riga della vista clienti_elenco. */
+export type ClienteElenco = Cliente & DatiOrdini & { agente_nome: string | null };
+
+/** Riga della funzione lavoro_agenti. */
+export interface LavoroAgente {
+  agente_id: string;
+  nome: string;
+  attivo: boolean;
+  opportunita_in_corso: number;
+  volume_kg: number;
+  ultima_azione: string | null;
+  azioni: number;
+  vinte: number;
+  clienti: number;
+  ordini: number;
+  totale: number;
+  ordine_medio: number | null;
+  ultimo_ordine: string | null;
+}
+
+/** Riga della funzione ordini_inviati_agente. */
+export interface OrdineInviato {
+  id: number;
+  ragione_sociale: string;
+  stato: StatoOrdine;
+  data_ordine: string;
+  kg: number;
+  totale: number;
+}
+
 export interface Richiesta {
   id: number;
   tipo: 'opportunita' | 'cap' | 'cambio_agente' | 'sconto' | 'modifica_ordine' | 'categoria';

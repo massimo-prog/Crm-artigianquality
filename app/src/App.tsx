@@ -127,7 +127,7 @@ export function App() {
           {corrente === 'ordini' && <Ordini profilo={profilo} config={stato.config} aperto={ordine} onApri={setOrdine} />}
           {corrente === 'clienti' && <Clienti profilo={profilo} onOrdine={apriOrdine} />}
           {corrente === 'richieste' && <Richieste profilo={profilo} onDecisa={contaRichieste} onOrdine={apriOrdine} />}
-          {corrente === 'agenti' && <Agenti mioId={profilo.id} onProfilo={() => carica(session)} />}
+          {corrente === 'agenti' && <Agenti profilo={profilo} onProfilo={() => carica(session)} onOrdine={apriOrdine} />}
           {corrente === 'zone' && <Zone />}
           {corrente === 'miezone' && <LeMieZone profilo={profilo} />}
           {corrente === 'account' && <Account profilo={profilo} onEsci={esci} onConfig={() => carica(session)} />}
