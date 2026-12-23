@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { sb } from '../lib/supabase';
 import { testoErrore } from '../lib/errori';
 import { Msg } from '../lib/Msg';
-import { data, dataOra, euro, luogo, maiuscola } from '../lib/formato';
+import { data, dataOra, kgAlMese, luogo, maiuscola } from '../lib/formato';
 import { CampiAttivita } from '../lib/CampiAttivita';
 import { CampiAzione, istante, type BozzaAzione } from '../lib/CampiAzione';
 import { NOMI_AZIONE, NOMI_STATO, vende, type Azione, type DatiAttivita, type Messaggio, type Opportunita, type Profilo } from '../lib/tipi';
@@ -90,7 +90,7 @@ export function SchedaOpportunita({ id, profilo, agenti, avviso, onOrdine, onInd
           : o.agente_nome && <div className="m">Agente: {o.agente_nome}</div>}
         {o.referente && <div className="m">Riferimento: {o.referente}</div>}
         {o.partita_iva && <div className="m">Partita IVA: {o.partita_iva}</div>}
-        {o.valore_stimato !== null && <div className="m">Valore stimato: {euro(o.valore_stimato)}</div>}
+        {o.volume_stimato_kg !== null && <div className="m">Volume stimato: {kgAlMese(o.volume_stimato_kg)}</div>}
         <div className="m">Inserita il {data(o.creata_il)}{o.provenienza ? ` da ${o.provenienza}` : ''}</div>
         {o.note && <div className="msg ok nota">{o.note}</div>}
         {o.motivo_persa && <div className="msg er nota">Persa: {o.motivo_persa}</div>}
@@ -199,7 +199,7 @@ function Modifica({ admin, o, attesa, onSalva }: { admin: boolean; o: Opportunit
   const [d, setD] = useState<DatiAttivita>({
     nome: o.nome, tipologia: o.tipologia, cap: o.cap, indirizzo: o.indirizzo ?? '', comune: o.comune ?? '', provincia: o.provincia ?? '',
     partita_iva: o.partita_iva ?? '', referente: o.referente ?? '', telefono: o.telefono ?? '', email: o.email ?? '', note: o.note ?? '',
-    valore_stimato: o.valore_stimato === null ? '' : String(o.valore_stimato),
+    volume_stimato_kg: o.volume_stimato_kg === null ? '' : String(o.volume_stimato_kg),
   });
   return (
     <div style={{ marginTop: 10 }}>
