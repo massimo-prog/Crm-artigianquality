@@ -2,11 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { sb } from '../lib/supabase';
 import { testoErrore } from '../lib/errori';
 import { Msg } from '../lib/Msg';
+import { Chiama } from '../lib/Chiama';
 import { DatiCliente, Ritardo } from '../lib/DatiCliente';
 import { ModuloPasso, type BozzaPasso } from '../lib/ProssimoPasso';
 import { data, giorni, giorniFa, giorniTra, giorno, giornoVicino, kgAlMese, luogo, maiuscola, oggi } from '../lib/formato';
 import { usaAgenti } from '../lib/usaAgenti';
 import { vende, type ClienteElenco, type Messaggio, type Opportunita, type Profilo, type Promemoria } from '../lib/tipi';
+import { SchedaCliente } from './SchedaCliente';
 import { SchedaOpportunita } from './SchedaOpportunita';
 
 const PAGINA = 50;
@@ -30,6 +32,7 @@ export function Agenda({ profilo, onOrdine, onCambiata }: { profilo: Profilo; on
   const [limite, setLimite] = useState(PAGINA);
   const [d, setD] = useState<Dati | null>(null);
   const [aperta, setAperta] = useState<number | null>(null);
+  const [clienteAperto, setClienteAperto] = useState<number | null>(null);
   const [msg, setMsg] = useState<Messaggio | null>(null);
   const [attesa, setAttesa] = useState(false);
   const giro = useRef(0);
@@ -96,6 +99,17 @@ export function Agenda({ profilo, onOrdine, onCambiata }: { profilo: Profilo; on
     );
   }
 
+  if (clienteAperto !== null) {
+    return (
+      <SchedaCliente
+        id={clienteAperto}
+        profilo={profilo}
+        onOrdine={onOrdine}
+        onIndietro={(m) => { setClienteAperto(null); setMsg(m ?? null); carica(); onCambiata(); }}
+      />
+    );
+  }
+
   const fare = d?.promemoria.filter((p) => p.quando <= oggi()) ?? [];
   const prossimi = d?.promemoria.filter((p) => p.quando > oggi()) ?? [];
   const viste: [Vista, string, number][] = [
@@ -106,6 +120,7 @@ export function Agenda({ profilo, onOrdine, onCambiata }: { profilo: Profilo; on
   ];
   const chi = (nome: string | null) => admin && !agente && nome && <span className="m">Agente: {nome}</span>;
   const apri = (id: number) => { setMsg(null); setAperta(id); };
+  const apriCliente = (id: number) => { setMsg(null); setClienteAperto(id); };
 
   const carta = (p: Promemoria) => {
     const ritardo = giorniTra(p.quando, oggi());
@@ -123,8 +138,8 @@ export function Agenda({ profilo, onOrdine, onCambiata }: { profilo: Profilo; on
           <button className="b" style={{ marginTop: 8 }} onClick={() => apri(p.opportunita_id!)}>{ritardo >= 0 ? 'Registra com’è andata' : 'Apri l’opportunità'}</button>
         ) : (
           <div className="r" style={{ marginTop: 8 }}>
-            <button className="b" onClick={() => nuovoOrdine(p.cliente_id!)}>Nuovo ordine</button>
-            {ritardo >= 0 && <button className="b sec" disabled={attesa} onClick={() => esegui('togli_promemoria', { p_id: p.id }, `${p.nome}: fatto.`)}>Fatto</button>}
+            <button className="b" onClick={() => apriCliente(p.cliente_id!)}>{ritardo >= 0 ? 'Registra com’è andata' : 'Apri il cliente'}</button>
+            <button className="b sec" onClick={() => nuovoOrdine(p.cliente_id!)}>Nuovo ordine</button>
           </div>
         )}
         <ModuloPasso
@@ -167,7 +182,7 @@ export function Agenda({ profilo, onOrdine, onCambiata }: { profilo: Profilo; on
           {vista === 'prossimi' && (prossimi.length ? prossimi.map(carta) : <p className="m">Nessun promemoria nei prossimi giorni.</p>)}
           {vista === 'clienti' && (
             <>
-              <p className="m">{d.nClienti === 0 ? 'Nessun cliente in ritardo. ' : ''}Qui arriva chi non ordina da più tempo del suo solito. Serve che abbia già fatto almeno due ordini.</p>
+              <p className="m">{d.nClienti === 0 ? 'Nessun cliente in ritardo. ' : ''}Qui arriva chi non ordina da più tempo del suo solito. Serve che abbia già fatto almeno due ordini. Chi è stato sentito negli ultimi 7 giorni non compare.</p>
               {d.clienti.map((c) => (
                 <div className="c" key={c.id}>
                   <b>{c.ragione_sociale}</b>
@@ -176,9 +191,13 @@ export function Agenda({ profilo, onOrdine, onCambiata }: { profilo: Profilo; on
                   <DatiCliente c={c} />
                   <Ritardo c={c} />
                   <Chiama telefono={c.telefono} />
-                  <button className="b" style={{ marginTop: 8 }} onClick={() => nuovoOrdine(c.id)}>Nuovo ordine</button>
+                  {c.ultima_azione && <div className="m" style={{ marginTop: 6 }}>Sentito l’ultima volta il {data(c.ultima_azione)}</div>}
+                  <div className="r" style={{ marginTop: 8 }}>
+                    <button className="b" onClick={() => apriCliente(c.id)}>Registra com’è andata</button>
+                    <button className="b sec" onClick={() => nuovoOrdine(c.id)}>Nuovo ordine</button>
+                  </div>
                   <ModuloPasso
-                    titolo="Sentito: fissa quando risentirlo"
+                    titolo="Fissa quando risentirlo"
                     testo=""
                     attesa={attesa}
                     onSalva={(b) => esegui('promemoria_cliente', { p_cliente: c.id, p_quando: b.quando, p_testo: b.testo }, `${c.ragione_sociale}: ${giornoVicino(b.quando)}.`)}
@@ -216,6 +235,3 @@ export function Agenda({ profilo, onOrdine, onCambiata }: { profilo: Profilo; on
     </>
   );
 }
-
-const Chiama = ({ telefono }: { telefono: string | null }) =>
-  telefono ? <a className="b sec" style={{ marginTop: 8 }} href={`tel:${telefono.replace(/[^\d+]/g, '')}`}>Chiama {telefono}</a> : null;

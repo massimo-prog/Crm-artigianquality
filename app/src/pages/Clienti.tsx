@@ -8,6 +8,7 @@ import { ProssimoPasso } from '../lib/ProssimoPasso';
 import { numero } from '../lib/ordini';
 import { usaAgenti } from '../lib/usaAgenti';
 import type { Cliente, ClienteElenco, Messaggio, Profilo } from '../lib/tipi';
+import { SchedaCliente } from './SchedaCliente';
 
 const PAGINA = 50;
 
@@ -37,6 +38,7 @@ export function Clienti({ profilo, onOrdine }: { profilo: Profilo; onOrdine: (id
   const [ordina, setOrdina] = useState<Ordinamento>('nome');
   const [filtri, setFiltri] = useState(FILTRI_VUOTI);
   const [msg, setMsg] = useState<Messaggio | null>(null);
+  const [aperto, setAperto] = useState<number | null>(null);
   const giro = useRef(0);
   const nFiltri = Object.values(filtri).filter((v) => v.trim()).length;
   const { agente: _, ordini: __, ...numerici } = filtri;
@@ -97,6 +99,10 @@ export function Clienti({ profilo, onOrdine }: { profilo: Profilo; onOrdine: (id
     const nome = agenti.find((a) => a.id === agente)?.nome;
     if (!window.confirm(`Passare ${c.ragione_sociale} a ${nome}? Passano anche le sue opportunità aperte.`)) return;
     esegui('cambia_agente_cliente', { p_cliente: c.id, p_agente: agente }, `${c.ragione_sociale} è ora di ${nome}.`);
+  }
+
+  if (aperto !== null) {
+    return <SchedaCliente id={aperto} profilo={profilo} onOrdine={onOrdine} onIndietro={(m) => { setAperto(null); setMsg(m ?? null); carica(); }} />;
   }
 
   return (
@@ -164,7 +170,11 @@ export function Clienti({ profilo, onOrdine }: { profilo: Profilo; onOrdine: (id
               <div className="m">{luogo(s)}</div>
             </div>
           ))}
-          <button className="b" style={{ marginTop: 8 }} onClick={() => nuovoOrdine(c)}>Nuovo ordine</button>
+          {c.n_azioni > 0 && <div className="m" style={{ marginTop: 6 }}>{c.n_azioni} {c.n_azioni === 1 ? 'azione' : 'azioni'}, ultima il {data(c.ultima_azione)}</div>}
+          <div className="r" style={{ marginTop: 8 }}>
+            <button className="b" onClick={() => nuovoOrdine(c)}>Nuovo ordine</button>
+            <button className="b sec" onClick={() => { setMsg(null); setAperto(c.id); }}>Telefonate e visite</button>
+          </div>
           <ProssimoPasso
             p={c}
             titolo="Fissa quando risentirlo"

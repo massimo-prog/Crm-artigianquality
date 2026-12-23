@@ -15,6 +15,7 @@ clienti, ordini e provvigioni sul fatturato emesso. Supabase (regione UE) + web 
 | Logistica e fatturato | Ruolo logistica, spedizione con fattura, obiettivi degli agenti | Online |
 | 4. Provvigioni | Provvigioni del mese, con le fatture che le compongono | Pronta |
 | 5. Ricerca clienti | Negozi da OpenStreetMap da trasformare in opportunità | Pronta |
+| Clienti acquisiti | Telefonate, visite ed email con lo storico, e il prossimo passo | Pronta |
 | Agenda | Prossimo passo di opportunità e clienti, clienti da risentire, opportunità ferme | Pronta |
 | 4. Fatture | Importazione da TeamSystem, esportazione per la liquidazione | Da fare |
 
@@ -76,6 +77,10 @@ clienti, ordini e provvigioni sul fatturato emesso. Supabase (regione UE) + web 
   filtra per ognuno (vista `clienti_elenco`). Chi segue il cliente ne corregge i dati (`modifica_cliente`).
 - **Quali ordini contano**: solo quelli inviati, con la data del primo invio. Un ordine riaperto non conta finché non riparte.
   Più ordini nello stesso giorno valgono come un solo acquisto per il tempo di riacquisto. Importi stimati, senza IVA.
+- **Telefonate e visite** (`azioni.cliente_id`, `registra_azione_cliente`): come sulle opportunità, con nota obbligatoria e senza
+  modifiche dopo il salvataggio. Si registrano dalla scheda del cliente, che si apre da Clienti, Agenda, Agenti > Lavoro o
+  dall'opportunità vinta. Lo storico (`storico_cliente`) comprende le azioni delle sue opportunità. Se il cliente cambia agente,
+  il nuovo vede quelle registrate sul cliente; quelle dell'opportunità vinta restano a chi l'ha vinta e all'amministratore.
 - **Agenti > Lavoro** (solo amministratore): opportunità in corso, clienti e ordini di ogni agente (`lavoro_agenti`).
   Un ordine resta all'agente che l'ha fatto, anche se il cliente passa a un altro.
 
@@ -86,10 +91,11 @@ clienti, ordini e provvigioni sul fatturato emesso. Supabase (regione UE) + web 
 - **Si chiude da solo** con un'azione registrata, o un ordine inviato, dal suo giorno in poi, e quando l'opportunità è vinta,
   persa o torna libera. Se cambia l'agente, passa al nuovo.
 - **Clienti da risentire** (`clienti_elenco.da_risentire`): dall'ultimo ordine è passato il tempo medio di riacquisto più un
-  margine di un quinto, almeno 7 giorni. Serve il secondo ordine. Un promemoria toglie il cliente dall'elenco.
+  margine di un quinto, almeno 7 giorni. Serve il secondo ordine. Un promemoria toglie il cliente dall'elenco;
+  un'azione registrata lo toglie per 7 giorni.
 - **Opportunità ferme**: assegnate, senza novità da 14 giorni (si può cambiare) e senza un prossimo passo da oggi in poi.
 - **Chi vede cosa**: ogni agente i propri, col numero accanto ad Agenda; l'amministratore tutti, o un agente alla volta.
-- Regole e permessi: `supabase/migrations/20261223180000_agenda.sql`.
+- Regole e permessi: `supabase/migrations/20261223180000_agenda.sql` e `20261223190000_azioni_clienti.sql`.
 
 ## Logistica, fatturato e obiettivi
 

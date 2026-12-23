@@ -192,7 +192,10 @@ export type ClienteElenco = Cliente & DatiOrdini & Passo & {
   referente: string | null;
   /** Quando dovrebbe riordinare, dal suo tempo medio di riacquisto. */
   atteso_il: string | null;
-  /** In ritardo oltre il margine e senza un promemoria. */
+  /** Azioni registrate da quando è cliente. */
+  n_azioni: number;
+  ultima_azione: string | null;
+  /** In ritardo oltre il margine, senza un promemoria e non sentito negli ultimi 7 giorni. */
   da_risentire: boolean;
 };
 
