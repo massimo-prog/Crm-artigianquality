@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { sb } from '../lib/supabase';
 import { testoErrore } from '../lib/errori';
 import { inviaOrdine } from '../lib/funzioni';
+import { Fascetta } from '../lib/Linea';
 import { Msg } from '../lib/Msg';
 import { dataOra, euro2, giorno, kg, luogo, nomeProdotto, oggi, perc } from '../lib/formato';
 import { imponibile, importo, importoScritto, numero } from '../lib/ordini';
@@ -138,7 +139,7 @@ export function SchedaOrdine({ id, admin, logistica, mioId, config, prodotti, on
         {righe.length === 0 && <p className="m">Nessun prodotto: aggiungi la prima riga qui sotto.</p>}
         {righe.map((r) => (
           <div className="passo" key={r.id}>
-            <div className="row"><span>{nomeProdotto(r)}</span><b>{euro2(r.imponibile)}</b></div>
+            <div className="row"><span><Fascetta nome={r.nome} />{nomeProdotto(r)}</span><b>{euro2(r.imponibile)}</b></div>
             <div className="m">{r.pezzi} pz · {kg(r.pezzi * r.peso_kg)} · {euro2(r.prezzo_kg)}/kg{r.sconto > 0 ? ` · sconto ${perc(r.sconto)}` : ''}</div>
             {r.nota && modifica !== r.id && <div className="nota">{r.nota}</div>}
             {bozza && daApprovare(r) && <div className="tag">Sconto oltre il {perc(tetto)}: da approvare</div>}

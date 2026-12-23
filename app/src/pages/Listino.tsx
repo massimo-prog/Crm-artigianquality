@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { sb } from '../lib/supabase';
 import { testoErrore } from '../lib/errori';
+import { FotoProdotto } from '../lib/Linea';
 import { Msg } from '../lib/Msg';
 import { euro2, kg } from '../lib/formato';
 import { numero } from '../lib/ordini';
@@ -31,7 +32,7 @@ export function Listino({ prodotti, admin, onCambiato }: { prodotti: Prodotto[];
       <Msg m={msg} />
       {nomi.map((n) => (
         <div className="c" key={n}>
-          <b>{n}</b>
+          <b className="prodotto"><FotoProdotto nome={n} />{n}</b>
           {visibili.filter((p) => p.nome === n).map((p) => (
             <div className="passo" key={p.id}>
               {admin ? (
