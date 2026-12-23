@@ -119,7 +119,7 @@ Come metterla online: [docs/SETUP.md](docs/SETUP.md).
 ## Aspetto
 
 - **Identità Artigianquality** (scelta del 23/12/2026, al posto dello stile del prototipo): bordeaux e logo inviati dall'azienda,
-  crema e foto del catalogo 2026, Garamond del listino prezzi per i titoli (EB Garamond, licenza OFL). Colori in cima a `app/src/styles.css`.
+  sfondo bianco (il crema del catalogo è stato tolto), foto del catalogo 2026, Garamond del listino prezzi per i titoli (EB Garamond, licenza OFL). Colori in cima a `app/src/styles.css`.
 - **Linee di prodotto**: foto nel listino e fascetta colorata negli ordini, riconosciute dal nome (`app/src/lib/linee.ts`).
   Un prodotto con un nome nuovo resta senza foto finché non si aggiunge lì.
 
