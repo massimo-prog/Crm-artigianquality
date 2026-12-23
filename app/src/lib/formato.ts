@@ -18,6 +18,8 @@ export const kg = (n: number) => `${Number(n).toLocaleString('it-IT', { maximumF
 /** "Mortadella Classica 13 kg" */
 export const nomeProdotto = (p: { nome: string; peso_kg: number }) => `${p.nome} ${kg(p.peso_kg)}`;
 export const kgAlMese = (n: number) => `${Number(n).toLocaleString('it-IT')} kg al mese`;
+/** "1 cliente", "3 clienti" */
+export const quanti = (n: number, uno: string, tanti: string) => `${n} ${n === 1 ? uno : tanti}`;
 /** "1 giorno", "22 giorni" */
 export const giorni = (n: number) => {
   const g = Math.round(Number(n));

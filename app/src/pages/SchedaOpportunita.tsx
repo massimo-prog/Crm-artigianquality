@@ -3,6 +3,8 @@ import { sb } from '../lib/supabase';
 import { testoErrore } from '../lib/errori';
 import { Msg } from '../lib/Msg';
 import { data, giornoVicino, kgAlMese, luogo, maiuscola } from '../lib/formato';
+import { CampioniScheda } from '../lib/Campioni';
+import { componiMotivo, MOTIVI } from '../lib/motivi';
 import { CampiAttivita } from '../lib/CampiAttivita';
 import { ProssimoPasso } from '../lib/ProssimoPasso';
 import { RegistraAzione, Storico } from '../lib/RegistraAzione';
@@ -171,6 +173,7 @@ export function SchedaOpportunita({ id, profilo, agenti, avviso, onOrdine, onInd
         </div>
       )}
 
+      <CampioniScheda opportunita={id} attesa={attesa} sola={!posso || o.stato !== 'assegnata'} esegui={esegui} />
       <Storico azioni={azioni} />
     </>
   );
@@ -198,11 +201,17 @@ function Vinta({ o, attesa, onSalva }: { o: Opportunita; attesa: boolean; onSalv
 }
 
 function Persa({ attesa, onSalva }: { attesa: boolean; onSalva: (motivo: string) => void }) {
-  const [motivo, setMotivo] = useState('');
+  const [scelto, setScelto] = useState('');
+  const [dettaglio, setDettaglio] = useState('');
+  const motivo = componiMotivo(scelto, dettaglio);
   return (
     <div style={{ marginTop: 10 }}>
-      <textarea rows={2} placeholder="Perché è persa?" value={motivo} onChange={(e) => setMotivo(e.target.value)} />
-      <button className="b" disabled={attesa || !motivo.trim()} onClick={() => onSalva(motivo)}>Segna persa</button>
+      <span className="m">Perché è persa?</span>
+      <div className="seg">
+        {MOTIVI.map((m) => <button key={m} type="button" className={scelto === m ? 'on' : ''} aria-pressed={scelto === m} onClick={() => setScelto(scelto === m ? '' : m)}>{m}</button>)}
+      </div>
+      <textarea rows={2} placeholder={scelto ? 'Aggiungi un dettaglio (facoltativo)' : 'Oppure scrivi il motivo'} value={dettaglio} onChange={(e) => setDettaglio(e.target.value)} />
+      <button className="b" disabled={attesa || !motivo} onClick={() => onSalva(motivo)}>Segna persa</button>
     </div>
   );
 }

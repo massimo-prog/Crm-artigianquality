@@ -91,3 +91,10 @@ textarea{resize:vertical}
 
 /* Agenda */
 .scaduto{color:var(--er)}
+
+/* Cruscotto, vendite e campioni */
+.fisso{flex:0 0 auto}
+span.barra{display:block}
+.apri .barra{width:100%}
+.vedi{color:var(--ac);font-size:13px;text-decoration:underline}
+.acapo{white-space:normal}

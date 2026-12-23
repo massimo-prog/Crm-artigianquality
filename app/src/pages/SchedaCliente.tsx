@@ -2,8 +2,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { sb } from '../lib/supabase';
 import { testoErrore } from '../lib/errori';
 import { Msg } from '../lib/Msg';
+import { CampioniScheda } from '../lib/Campioni';
 import { Chiama } from '../lib/Chiama';
 import { DatiCliente, Ritardo } from '../lib/DatiCliente';
+import { ProdottiCliente } from '../lib/ProdottiCliente';
 import { ProssimoPasso } from '../lib/ProssimoPasso';
 import { RegistraAzione, Storico } from '../lib/RegistraAzione';
 import { data, giornoVicino, luogo } from '../lib/formato';
@@ -90,6 +92,8 @@ export function SchedaCliente({ id, profilo, onOrdine, onIndietro }: {
       </div>
 
       <RegistraAzione passoIl={c.passo_il} attesa={attesa} onSalva={(a, ok) => esegui('registra_azione_cliente', { p_cliente: id, ...a }, ok)} />
+      <CampioniScheda cliente={id} attesa={attesa} esegui={esegui} />
+      <ProdottiCliente id={id} />
       <Storico azioni={azioni} />
     </>
   );
