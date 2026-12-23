@@ -1,13 +1,18 @@
-import { TIPOLOGIE, type DatiAttivita } from './tipi';
+import type { DatiAttivita } from './tipi';
+import { ChiediTipologia, GestisciTipologie } from './GestisciTipologie';
+import { tipologieCambiate, usaTipologie } from './usaTipologie';
 import { maiuscola } from './formato';
 
 export const ATTIVITA_VUOTA: DatiAttivita = {
-  nome: '', tipologia: 'macelleria', cap: '', indirizzo: '', comune: '', provincia: '', partita_iva: '',
+  nome: '', tipologia: '', cap: '', indirizzo: '', comune: '', provincia: '', partita_iva: '',
   referente: '', telefono: '', email: '', note: '', valore_stimato: '',
 };
 
 /** I campi di un'attività: usati per inserirla e per correggerla. */
-export function CampiAttivita({ d, cambia }: { d: DatiAttivita; cambia: (d: DatiAttivita) => void }) {
+export function CampiAttivita({ d, cambia, admin }: { d: DatiAttivita; cambia: (d: DatiAttivita) => void; admin: boolean }) {
+  const tipologie = usaTipologie();
+  // Una categoria tolta dall'elenco resta scelta dove era già usata.
+  const scelte = !d.tipologia || tipologie.includes(d.tipologia) ? tipologie : [d.tipologia, ...tipologie];
   const campo = (k: keyof DatiAttivita) => ({
     value: d[k],
     'aria-label': k.replace('_', ' '),
@@ -18,10 +23,19 @@ export function CampiAttivita({ d, cambia }: { d: DatiAttivita; cambia: (d: Dati
       <input placeholder="Nome attività" {...campo('nome')} />
       <div className="r">
         <select {...campo('tipologia')}>
-          {TIPOLOGIE.map((t) => <option key={t} value={t}>{maiuscola(t)}</option>)}
+          {!d.tipologia && <option value="">Categoria</option>}
+          {scelte.map((t) => <option key={t} value={t}>{maiuscola(t)}</option>)}
         </select>
         <input placeholder="CAP" inputMode="numeric" maxLength={5} {...campo('cap')} />
       </div>
+      {!admin && <ChiediTipologia />}
+      {admin && (
+        <GestisciTipologie
+          tipologie={tipologie}
+          onAggiunta={(t) => { cambia({ ...d, tipologia: t }); tipologieCambiate(); }}
+          onTolta={(t) => { if (d.tipologia === t) cambia({ ...d, tipologia: '' }); tipologieCambiate(); }}
+        />
+      )}
       <input placeholder="Indirizzo" {...campo('indirizzo')} />
       <div className="r">
         <input placeholder="Comune" {...campo('comune')} />

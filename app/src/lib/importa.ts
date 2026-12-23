@@ -1,4 +1,4 @@
-import type { DatiAttivita } from './tipi';
+import { TIPOLOGIE, type DatiAttivita } from './tipi';
 
 export type Cella = string | number | boolean | Date | null | undefined;
 type Campo = Exclude<keyof DatiAttivita, 'valore_stimato'>;
@@ -51,16 +51,24 @@ function colonne(riga: Cella[]): Partial<Record<Campo | 'cognome', number>> | nu
 // Excel toglie gli zeri iniziali dai numeri: 118 è il CAP 00118.
 const cifre = (s: string, n: number) => (/^\d+$/.test(s) && s.length < n && s.length >= n - 3 ? s.padStart(n, '0') : s);
 
-function tipologia(s: string): string {
+/** La categoria scritta nel file, o che si capisce dal nome: "Ristoranti" e "Ristorante Da Ugo" sono "Ristorante". */
+function tipologia(s: string, categorie: string[]): string {
   const t = semplice(s);
-  return /macell/.test(t) ? 'macelleria' : /salum/.test(t) ? 'salumeria' : /enotec|vini/.test(t) ? 'enoteca' : /bottega|alimentari|gastronomia/.test(t) ? 'bottega' : 'altro';
+  const altre = categorie.filter((c) => c !== 'altro' && semplice(c)).sort((a, b) => b.length - a.length);
+  const uguale = altre.find((c) => semplice(c) === t);
+  if (uguale) return uguale;
+  // Senza l'ultima lettera, per il plurale. Le sigle corte valgono solo se uguali.
+  const simile = altre.find((c) => semplice(c).length >= 5 && t.includes(semplice(c).slice(0, -1)));
+  if (simile) return simile;
+  const nota = /macell/.test(t) ? 'macelleria' : /salum/.test(t) ? 'salumeria' : /enotec|vini/.test(t) ? 'enoteca' : /bottega|alimentari|gastronomia/.test(t) ? 'bottega' : 'altro';
+  return categorie.includes(nota) ? nota : 'altro';
 }
 
 /**
  * Trasforma le righe di un foglio in opportunità. Cerca la riga dei titoli tra
  * le prime 10; se non c'è, l'ordine è quello del prototipo: nome, tipo, CAP.
  */
-export function leggiRighe(tabella: Cella[][]): RigaImport[] {
+export function leggiRighe(tabella: Cella[][], categorie: string[] = TIPOLOGIE): RigaImport[] {
   let col: Partial<Record<Campo | 'cognome', number>> | null = null;
   let inizio = 0;
   for (let i = 0; i < Math.min(10, tabella.length) && !col; i++) {
@@ -85,7 +93,7 @@ export function leggiRighe(tabella: Cella[][]): RigaImport[] {
       riga: inizio + i + 1,
       dati: {
         nome: v('nome'),
-        tipologia: tipologia(v('tipologia') || v('nome')),
+        tipologia: tipologia(v('tipologia') || v('nome'), categorie),
         cap: cifre(v('cap'), 5),
         indirizzo: v('indirizzo'),
         comune: v('comune'),

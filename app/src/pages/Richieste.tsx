@@ -9,7 +9,7 @@ import { CercaCitta } from '../lib/CercaCitta';
 import { usaAgenti } from '../lib/usaAgenti';
 import { NOMI_AZIONE, type Messaggio, type Profilo, type Richiesta } from '../lib/tipi';
 
-const TITOLI = { opportunita: 'Opportunità', cap: 'Nuova zona', cambio_agente: 'Cambio agente', sconto: 'Sconto', modifica_ordine: 'Modifica ordine' };
+const TITOLI = { opportunita: 'Opportunità', cap: 'Nuova zona', cambio_agente: 'Cambio agente', sconto: 'Sconto', modifica_ordine: 'Modifica ordine', categoria: 'Nuova categoria' };
 const STATI = { in_attesa: 'In attesa', approvata: 'Approvata', rifiutata: 'Rifiutata' };
 
 /** Agente: le proprie richieste. Amministratore: quelle di tutti, da approvare o rifiutare. */
@@ -67,7 +67,7 @@ export function Richieste({ profilo, onDecisa, onOrdine }: { profilo: Profilo; o
 }
 
 function Dettaglio({ q, comuni, admin, onOrdine }: { q: Richiesta; comuni: Comuni | null; admin: boolean; onOrdine: (id: number) => void }) {
-  const oggetto = q.tipo === 'cap' ? nomeZona(comuni, q.dati.cap ?? '') : q.tipo === 'opportunita' ? q.dati.nome : q.ordine_id ? `${q.dati.cliente}, ordine n. ${q.ordine_id}` : q.cliente?.ragione_sociale;
+  const oggetto = q.tipo === 'cap' ? nomeZona(comuni, q.dati.cap ?? '') : q.tipo === 'opportunita' || q.tipo === 'categoria' ? q.dati.nome : q.ordine_id ? `${q.dati.cliente}, ordine n. ${q.ordine_id}` : q.cliente?.ragione_sociale;
   return (
     <>
       <div className="row">
@@ -88,12 +88,12 @@ function Dettaglio({ q, comuni, admin, onOrdine }: { q: Richiesta; comuni: Comun
 
 function Decisione({ q, agenti, onDecidi }: { q: Richiesta; agenti: Profilo[]; onDecidi: (approva: boolean, agente: string, nota: string) => void }) {
   const cambio = q.tipo === 'cambio_agente';
-  const suOrdine = q.ordine_id !== null;
+  const senzaAgente = q.ordine_id !== null || q.tipo === 'categoria';
   const [agente, setAgente] = useState(cambio ? '' : q.richiedente_id);
   const [nota, setNota] = useState('');
   return (
     <div style={{ marginTop: 8 }}>
-      {!suOrdine && <label className="m">
+      {!senzaAgente && <label className="m">
         {cambio ? 'Passa il cliente a' : 'Assegna a'}
         <select value={agente} onChange={(e) => setAgente(e.target.value)}>
           {cambio && <option value="">Scegli un agente</option>}
@@ -102,7 +102,7 @@ function Decisione({ q, agenti, onDecidi }: { q: Richiesta; agenti: Profilo[]; o
       </label>}
       <input placeholder="Nota per l’agente (facoltativa)" value={nota} onChange={(e) => setNota(e.target.value)} />
       <div className="r">
-        <button className="b" disabled={!agente} onClick={() => onDecidi(true, suOrdine ? '' : agente, nota)}>{q.tipo === 'modifica_ordine' ? 'Approva e riapri' : 'Approva'}</button>
+        <button className="b" disabled={!agente} onClick={() => onDecidi(true, senzaAgente ? '' : agente, nota)}>{q.tipo === 'modifica_ordine' ? 'Approva e riapri' : q.tipo === 'categoria' ? 'Approva e aggiungi' : 'Approva'}</button>
         <button className="b sec" onClick={() => onDecidi(false, '', nota)}>Rifiuta</button>
       </div>
     </div>

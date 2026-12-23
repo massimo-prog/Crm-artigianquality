@@ -57,7 +57,8 @@ export interface Messaggio {
 export type StatoOpportunita = 'nuova' | 'assegnata' | 'vinta' | 'persa';
 export type TipoAzione = 'telefonata' | 'email' | 'visita' | 'altro';
 
-export const TIPOLOGIE = ['macelleria', 'salumeria', 'bottega', 'enoteca', 'altro'] as const;
+/** Categorie di partenza. L'elenco vero è nella tabella tipologie (lib/usaTipologie.ts). */
+export const TIPOLOGIE: string[] = ['macelleria', 'salumeria', 'bottega', 'enoteca', 'altro'];
 export const NOMI_AZIONE: Record<TipoAzione | 'evento', string> = {
   telefonata: 'Telefonata',
   visita: 'Visita',
@@ -144,7 +145,7 @@ export interface Cliente {
 
 export interface Richiesta {
   id: number;
-  tipo: 'opportunita' | 'cap' | 'cambio_agente' | 'sconto' | 'modifica_ordine';
+  tipo: 'opportunita' | 'cap' | 'cambio_agente' | 'sconto' | 'modifica_ordine' | 'categoria';
   richiedente_id: string;
   ordine_id: number | null;
   dati: Partial<DatiAttivita> & {

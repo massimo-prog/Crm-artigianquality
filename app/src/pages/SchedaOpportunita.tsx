@@ -135,7 +135,7 @@ export function SchedaOpportunita({ id, profilo, agenti, avviso, onOrdine, onInd
         {pannello === 'persa' && <Persa attesa={attesa} onSalva={(m) => esegui('segna_persa', { p_id: id, p_motivo: m }, 'Segnata come persa.')} />}
         {pannello === 'modifica' && (
           <>
-            <Modifica o={o} attesa={attesa} onSalva={(d) => esegui('modifica_opportunita', { p_id: id, p_dati: d }, 'Dati salvati.')} />
+            <Modifica admin={admin} o={o} attesa={attesa} onSalva={(d) => esegui('modifica_opportunita', { p_id: id, p_dati: d }, 'Dati salvati.')} />
             {admin && <button className="b sec" style={{ marginTop: 8 }} onClick={elimina}>Elimina opportunità</button>}
           </>
         )}
@@ -195,7 +195,7 @@ function Persa({ attesa, onSalva }: { attesa: boolean; onSalva: (motivo: string)
   );
 }
 
-function Modifica({ o, attesa, onSalva }: { o: Opportunita; attesa: boolean; onSalva: (d: DatiAttivita) => void }) {
+function Modifica({ admin, o, attesa, onSalva }: { admin: boolean; o: Opportunita; attesa: boolean; onSalva: (d: DatiAttivita) => void }) {
   const [d, setD] = useState<DatiAttivita>({
     nome: o.nome, tipologia: o.tipologia, cap: o.cap, indirizzo: o.indirizzo ?? '', comune: o.comune ?? '', provincia: o.provincia ?? '',
     partita_iva: o.partita_iva ?? '', referente: o.referente ?? '', telefono: o.telefono ?? '', email: o.email ?? '', note: o.note ?? '',
@@ -203,7 +203,7 @@ function Modifica({ o, attesa, onSalva }: { o: Opportunita; attesa: boolean; onS
   });
   return (
     <div style={{ marginTop: 10 }}>
-      <CampiAttivita d={d} cambia={setD} />
+      <CampiAttivita admin={admin} d={d} cambia={setD} />
       <button className="b" disabled={attesa} onClick={() => onSalva(d)}>Salva modifiche</button>
     </div>
   );
