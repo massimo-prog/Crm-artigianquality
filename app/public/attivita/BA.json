@@ -89,7 +89,6 @@
 {"fonte":"n12120044402","nome":"Minimarket da Armando","tipologia":"bottega","cap":"70127","comune":"Bari","indirizzo":"Via Napoli in Santo Spirito 83"},
 {"fonte":"n1733842821","nome":"Minimarket San Marco","tipologia":"bottega","cap":"70126","comune":"Bari","indirizzo":"Via Salvatore Quasimodo 41"},
 {"fonte":"n12694054170","nome":"Mostofiore","tipologia":"enoteca","comune":"Bari"},
-{"fonte":"n6389488279","nome":"NaturaSì","tipologia":"bottega","cap":"70121","comune":"Bari","indirizzo":"Piazza Umberto Primo 41","telefono":"+39 0808645437","sito":"https://www.naturasi.it/"},
 {"fonte":"n3475152624","nome":"Novembrini","tipologia":"macelleria","comune":"Bari"},
 {"fonte":"n11918231911","nome":"Numeri Primi","tipologia":"bottega","cap":"70121","comune":"Bari","indirizzo":"Via Melo da Bari 77","telefono":"+39 0805752471","email":"viamelo@numeriprimisrl.it","sito":"https://www.numeriprimisrl.it/"},
 {"fonte":"n12125173714","nome":"Paparella","tipologia":"salumeria","cap":"70127","comune":"Bari","indirizzo":"Via Napoli in Santo Spirito 144","telefono":"+39 080 533 5569","email":"amministrazione@salumeriapaparella.it","sito":"https://www.salumeriapaparella.it/"},
@@ -193,8 +192,6 @@
 {"fonte":"n12000884969","nome":"Caseificio Di Vagno","tipologia":"bottega","cap":"70043","comune":"Monopoli","indirizzo":"Piazza Sant' Antonio 18","telefono":"+39 339 798 7557","sito":"https://caseificiodivagno.com/"},
 {"fonte":"n12002609470","nome":"Centro Carni Filippo Cascione","tipologia":"macelleria","cap":"70043","comune":"Monopoli","indirizzo":"Via Roma 176e","telefono":"+39 080 410 7053"},
 {"fonte":"n13830741912","nome":"Centro Formaggi Salumeria","tipologia":"bottega","cap":"70043","comune":"Monopoli","indirizzo":"Via Urbano Rattazzi 19","telefono":"+39 080 802430"},
-{"fonte":"n11459709541","nome":"Coop","tipologia":"bottega","cap":"70043","comune":"Monopoli","indirizzo":"Via Lepanto 57"},
-{"fonte":"n12068034153","nome":"Coop","tipologia":"bottega","cap":"70043","comune":"Monopoli","indirizzo":"Via Guglielmo Marconi 54"},
 {"fonte":"n12851205401","nome":"Frantoio Pacello","tipologia":"salumeria","cap":"70043","comune":"Monopoli","indirizzo":"Via Barbacana 80","telefono":"+39 347 316 0397","sito":"https://www.frantoiopacello.com/"},
 {"fonte":"n12146193611","nome":"Gran forno","tipologia":"salumeria","comune":"Monopoli"},
 {"fonte":"n5603343322","nome":"Il Tralcio","tipologia":"enoteca","comune":"Monopoli","indirizzo":"Via D. Manin 33"},
@@ -323,6 +320,5 @@
 {"fonte":"n4817649921","nome":"SUPERette","tipologia":"bottega","cap":"70038","comune":"Terlizzi","indirizzo":"Via Giuseppe Millico"},
 {"fonte":"n9028701245","nome":"Braceria di Giosa","tipologia":"macelleria","cap":"70020","comune":"Toritto","indirizzo":"Via Pasquale Bellomo 1","telefono":"+39 080 9926126"},
 {"fonte":"w499009039","nome":"I Vecchi Sapori","tipologia":"macelleria","comune":"Toritto","indirizzo":"Via della Vittoria 30"},
-{"fonte":"n11140710425","nome":"La Salumeria","tipologia":"bottega","comune":"Toritto","indirizzo":"Via della Murgia"},
-{"fonte":"n1714695835","nome":"Eurospin","tipologia":"bottega","comune":"Triggiano"}
+{"fonte":"n11140710425","nome":"La Salumeria","tipologia":"bottega","comune":"Toritto","indirizzo":"Via della Murgia"}
 ]}

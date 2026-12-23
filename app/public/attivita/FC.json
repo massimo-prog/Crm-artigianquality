@@ -1,5 +1,4 @@
 {"aggiornato":"2026-12-23","attivita":[
-{"fonte":"n3651061886","nome":"A&O","tipologia":"bottega","comune":"Bagno di Romagna"},
 {"fonte":"n3651366725","nome":"Alimentare Sodino","tipologia":"bottega","cap":"47021","comune":"Bagno di Romagna","indirizzo":"Via Daniele Manin 72"},
 {"fonte":"n8939964315","nome":"Cantina Diva","tipologia":"enoteca","comune":"Bagno di Romagna"},
 {"fonte":"n4405511939","nome":"General Store","tipologia":"bottega","comune":"Bagno di Romagna"},
@@ -9,7 +8,6 @@
 {"fonte":"n8182392209","nome":"Quick Market","tipologia":"bottega","cap":"47032","comune":"Bertinoro","indirizzo":"Via Biella 147"},
 {"fonte":"n6462585024","nome":"Ricci","tipologia":"salumeria","comune":"Bertinoro"},
 {"fonte":"n4764107898","nome":"Ca' dla Levra","tipologia":"bottega","cap":"47011","comune":"Castrocaro Terme e Terra del Sole","indirizzo":"Via Converselle 108","telefono":"+39 0543769356","email":"info@cadlalevra.it","sito":"https://www.cadlalevra.it/"},
-{"fonte":"n2323174435","nome":"AltroMercato","tipologia":"bottega","cap":"47521","comune":"Cesena","indirizzo":"Via Carbonari 20","telefono":"+39 0547 612533"},
 {"fonte":"n1633371059","nome":"Cesena Carni","tipologia":"macelleria","comune":"Cesena"},
 {"fonte":"n2323210248","nome":"Fondo Fromagerie","tipologia":"bottega","cap":"47521","comune":"Cesena","indirizzo":"Via Zelide Fattiboni 7","telefono":"+39 352 061 4449","sito":"https://www.osteriafondo.com/fromagerie"},
 {"fonte":"n4764218234","nome":"Il Mattarello","tipologia":"salumeria","comune":"Cesenatico","indirizzo":"Via Nullo Baldini 6"},
@@ -72,13 +70,11 @@
 {"fonte":"n7041711010","nome":"Forno - Latteria Amadori","tipologia":"bottega","cap":"47018","comune":"Santa Sofia","indirizzo":"Via della Foresta 11"},
 {"fonte":"n13163067740","nome":"Ribano Societa Agricola","tipologia":"enoteca","comune":"Savignano sul Rubicone","indirizzo":"Via Sogliano 104"},
 {"fonte":"n10118786526","nome":"Caseificio Brandinelli fossa","tipologia":"bottega","comune":"Sogliano al Rubicone"},
-{"fonte":"n14100538248","nome":"Cuor di Crai","tipologia":"bottega","comune":"Sogliano al Rubicone"},
 {"fonte":"n9577988644","nome":"Alimentari","tipologia":"bottega","comune":"Verghereto"},
 {"fonte":"n5530359471","nome":"Alimentari Catia","tipologia":"bottega","comune":"Verghereto"},
 {"fonte":"n5530359478","nome":"Alimentari da Michele","tipologia":"bottega","comune":"Verghereto"},
 {"fonte":"n9581711499","nome":"Alimentari Gentili","tipologia":"bottega","comune":"Verghereto"},
 {"fonte":"n2427434448","nome":"Francesco Alimentari","tipologia":"bottega","comune":"Verghereto"},
 {"fonte":"n13067782248","nome":"Macelleria Moiacarni","tipologia":"macelleria","cap":"47028","comune":"Verghereto","indirizzo":"Via Francesco Babbini 63"},
-{"fonte":"n13070004342","nome":"ROMAgna","tipologia":"salumeria","comune":"Verghereto"},
-{"fonte":"n13067782242","nome":"Svelto A&O","tipologia":"bottega","cap":"47028","comune":"Verghereto","indirizzo":"Via Francesco Babbini 112"}
+{"fonte":"n13070004342","nome":"ROMAgna","tipologia":"salumeria","comune":"Verghereto"}
 ]}
