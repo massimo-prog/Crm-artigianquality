@@ -143,6 +143,8 @@ export interface Cliente {
   ragione_sociale: string;
   agente_id: string;
   acquisito_il: string;
+  /** Sconto approvato oltre il tetto, se c'è. */
+  sconto_max: number | null;
   sedi_cliente: Sede[];
 }
 
@@ -243,7 +245,7 @@ export interface Obiettivo {
 
 export interface Richiesta {
   id: number;
-  tipo: 'opportunita' | 'cap' | 'cambio_agente' | 'sconto' | 'modifica_ordine' | 'categoria';
+  tipo: 'opportunita' | 'cap' | 'cambio_agente' | 'sconto' | 'modifica_ordine' | 'categoria' | 'sconto_cliente' | 'altro';
   richiedente_id: string;
   ordine_id: number | null;
   dati: Partial<DatiAttivita> & {
@@ -251,6 +253,10 @@ export interface Richiesta {
     cliente?: string;
     righe?: Pick<RigaOrdine, 'nome' | 'peso_kg' | 'pezzi' | 'sconto' | 'imponibile'>[];
     perche?: string;
+    /** Sconto per un cliente: la percentuale chiesta. */
+    sconto?: number;
+    /** Richiesta libera. */
+    oggetto?: string;
     azione?: { tipo: TipoAzione; note: string; quando?: string } | null;
   };
   motivo: string;

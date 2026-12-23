@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { sb } from '../lib/supabase';
 import { testoErrore } from '../lib/errori';
 import { Msg } from '../lib/Msg';
-import { data, giorniFa, luogo } from '../lib/formato';
+import { data, giorniFa, luogo, perc } from '../lib/formato';
 import { DatiCliente } from '../lib/DatiCliente';
 import { numero } from '../lib/ordini';
 import { usaAgenti } from '../lib/usaAgenti';
@@ -145,6 +145,14 @@ export function Clienti({ profilo, onOrdine }: { profilo: Profilo; onOrdine: (id
         <div className="c" key={c.id}>
           <b>{c.ragione_sociale}</b>
           <div className="m">Partita IVA {c.partita_iva} · cliente dal {data(c.acquisito_il)}</div>
+          {c.sconto_max != null && (
+            <div className="chips">
+              <span className="chip">Sconto approvato fino al {perc(c.sconto_max)}</span>
+              {admin && <button className="chip off" onClick={() => {
+                if (window.confirm(`Togliere lo sconto approvato a ${c.ragione_sociale}? Le righe già scritte nelle bozze lo conservano.`)) esegui('togli_sconto_cliente', { p_cliente: c.id }, `Sconto tolto a ${c.ragione_sociale}.`);
+              }}>Togli</button>}
+            </div>
+          )}
           <DatiCliente c={c} />
           {[...c.sedi_cliente].sort((a, b) => Number(b.principale) - Number(a.principale) || a.id - b.id).map((s) => (
             <div className="passo" key={s.id}>
