@@ -86,7 +86,7 @@ export interface DatiAttivita {
   telefono: string;
   email: string;
   note: string;
-  valore_stimato: string;
+  volume_stimato_kg: string;
 }
 
 /** Riga della vista opportunita_elenco. */
@@ -103,7 +103,7 @@ export interface Opportunita {
   telefono: string | null;
   email: string | null;
   note: string | null;
-  valore_stimato: number | null;
+  volume_stimato_kg: number | null;
   stato: StatoOpportunita;
   agente_id: string | null;
   agente_nome: string | null;

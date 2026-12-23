@@ -1,7 +1,7 @@
 import { TIPOLOGIE, type DatiAttivita } from './tipi';
 
 export type Cella = string | number | boolean | Date | null | undefined;
-type Campo = Exclude<keyof DatiAttivita, 'valore_stimato'>;
+type Campo = Exclude<keyof DatiAttivita, 'volume_stimato_kg'>;
 /** Una riga pronta da importare, con il suo numero nel file di partenza. */
 export interface RigaImport {
   riga: number;

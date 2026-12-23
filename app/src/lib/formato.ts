@@ -4,8 +4,6 @@ export const dataOra = (s: string | null) =>
   s ? new Date(s).toLocaleString('it-IT', { timeZone: 'Europe/Rome', dateStyle: 'short', timeStyle: 'short' }) : '—';
 export const perc = (n: number) => `${Number(n).toLocaleString('it-IT')}%`;
 export const oggi = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' });
-export const euro = (n: number) =>
-  Number(n).toLocaleString('it-IT', { style: 'currency', currency: 'EUR', maximumFractionDigits: 2, minimumFractionDigits: 0 });
 export const maiuscola = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 /** Adesso, nel formato dei campi "data e ora" del browser (ora del dispositivo). */
 export const adessoLocale = () => {
@@ -19,3 +17,4 @@ export const euro2 = (n: number) => Number(n).toLocaleString('it-IT', { style: '
 export const kg = (n: number) => `${Number(n).toLocaleString('it-IT', { maximumFractionDigits: 3 })} kg`;
 /** "Mortadella Classica 13 kg" */
 export const nomeProdotto = (p: { nome: string; peso_kg: number }) => `${p.nome} ${kg(p.peso_kg)}`;
+export const kgAlMese = (n: number) => `${Number(n).toLocaleString('it-IT')} kg al mese`;

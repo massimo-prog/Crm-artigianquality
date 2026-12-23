@@ -45,6 +45,7 @@ clienti, ordini e provvigioni sul fatturato emesso. Supabase (regione UE) + web 
 - **Categorie** (macelleria, bottega…): l'amministratore le aggiunge e le toglie dal modulo Nuova opportunità
   (tabella `tipologie`). Una categoria tolta resta sulle opportunità che la usano.
   Un agente a cui ne manca una la chiede dallo stesso modulo, e l'amministratore approva da Richieste.
+- **Volume stimato** in kg al mese (`volume_stimato_kg`), al posto del valore in euro (scelta del 23/12/2026).
 - **Vinta** crea il cliente (partita IVA obbligatoria) o aggiunge una sede a un cliente dello stesso agente.
 - **Richieste**: opportunità fuori zona o già seguite, nuovi CAP, cambio agente di un cliente.
 - L'app legge le tabelle (Row Level Security) e scrive solo con le funzioni di

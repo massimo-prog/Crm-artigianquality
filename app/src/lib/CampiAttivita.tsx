@@ -5,7 +5,7 @@ import { maiuscola } from './formato';
 
 export const ATTIVITA_VUOTA: DatiAttivita = {
   nome: '', tipologia: '', cap: '', indirizzo: '', comune: '', provincia: '', partita_iva: '',
-  referente: '', telefono: '', email: '', note: '', valore_stimato: '',
+  referente: '', telefono: '', email: '', note: '', volume_stimato_kg: '',
 };
 
 /** I campi di un'attività: usati per inserirla e per correggerla. */
@@ -48,7 +48,7 @@ export function CampiAttivita({ d, cambia, admin }: { d: DatiAttivita; cambia: (
       </div>
       <div className="r">
         <input placeholder="Partita IVA (se la sai)" inputMode="numeric" {...campo('partita_iva')} />
-        <input placeholder="Valore stimato €" inputMode="decimal" {...campo('valore_stimato')} />
+        <input placeholder="Volume stimato, kg al mese" inputMode="decimal" {...campo('volume_stimato_kg')} />
       </div>
       <textarea rows={2} placeholder="Note generali" {...campo('note')} />
     </>
