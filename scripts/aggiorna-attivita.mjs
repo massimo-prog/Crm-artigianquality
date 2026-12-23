@@ -1,5 +1,5 @@
 // Rigenera app/public/attivita/, l'elenco dei negozi in cui cercare nuovi clienti: un file per provincia.
-// Fonte: OpenStreetMap (© OpenStreetMap contributors, licenza ODbL), estratto Italia di Geofabrik.
+// Fonte: OpenStreetMap (© OpenStreetMap contributors, licenza ODbL), estratto Italia di OpenStreetMap France.
 // Lo lancia .github/workflows/aggiorna-attivita.yml, che prepara i due file con osmium.
 // Uso: node scripts/aggiorna-attivita.mjs <negozi.geojsonseq> <confini.geojsonseq> <data AAAA-MM-GG>
 import { createReadStream, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -30,7 +30,7 @@ export function partitaIva(s) {
 
 /** Un punto del negozio: quello segnato, o il centro dell'edificio. */
 export function centro(g) {
-  let [x0, y0, x1, y1] = riquadro(g);
+  const [x0, y0, x1, y1] = riquadro(g);
   return [(x0 + x1) / 2, (y0 + y1) / 2];
 }
 

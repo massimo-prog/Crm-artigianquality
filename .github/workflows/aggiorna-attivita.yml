@@ -1,7 +1,7 @@
 name: Aggiorna elenco attività
 
-# Scarica i negozi da OpenStreetMap e salva l'elenco nel ramo da cui parte.
-# Si lancia a mano da Actions; parte da solo solo se in un ramo di lavoro cambia lo script.
+# Scarica i negozi da OpenStreetMap (estratto Italia di OpenStreetMap France, circa 2 GB) e salva l'elenco nel ramo da cui parte.
+# Si lancia a mano da Actions, non più di una volta al mese per non pesare su un servizio gratuito; parte da solo solo se in un ramo di lavoro cambia lo script.
 on:
   workflow_dispatch:
   push:
@@ -30,13 +30,13 @@ jobs:
       - name: Scarica l'Italia
         run: |
           mkdir -p "$RUNNER_TEMP/osm" && cd "$RUNNER_TEMP/osm"
-          curl -fsSL --retry 3 -o italia.osm.pbf https://download.geofabrik.de/europe/italy-latest.osm.pbf
+          curl -fsSLR --retry 3 -o italia.osm.pbf https://download.openstreetmap.fr/extracts/europe/italy-latest.osm.pbf
           osmium tags-filter italia.osm.pbf nwr/shop=butcher,deli,cheese,convenience,grocery,food,farm,wine,alcohol -o negozi.osm.pbf
           osmium tags-filter italia.osm.pbf r/admin_level=6,8 -o confini.osm.pbf
           osmium export negozi.osm.pbf -f geojsonseq -a type,id -o negozi.geojsonseq
           osmium export confini.osm.pbf -f geojsonseq --geometry-types=polygon -o confini.geojsonseq
-          osmium fileinfo -g header.option.osmosis_replication_timestamp italia.osm.pbf | cut -c1-10 > data.txt
-          ls -la
+          date -u -r italia.osm.pbf +%F > data.txt
+          ls -la && cat data.txt
       - name: Rigenera l'elenco
         env:
           NODE_OPTIONS: --max-old-space-size=8192
