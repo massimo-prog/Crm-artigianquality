@@ -93,4 +93,9 @@ test('la correzione sugli estratti vegetali aggiorna le bozze ma non le schede t
   assert.ok(dopo.some((s) => s.titolo === 'Senza nitriti aggiunti è sicura?'));
   await t.sql(file);
   assert.deepEqual(await elenco(admin), dopo);
+
+  // Dopo una versione precedente del file, eseguita dall'SQL Editor.
+  await t.sql(`update prontuario set risposta = 'Versione precedente', aggiornata_il = clock_timestamp() where titolo = 'I nitriti fanno male?'`);
+  await t.sql(file);
+  assert.match((await elenco(admin)).find((s) => s.titolo === 'I nitriti fanno male?').risposta, /senza nitriti e nitrati aggiunti/);
 });
