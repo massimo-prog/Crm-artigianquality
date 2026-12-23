@@ -2,7 +2,6 @@
 {"fonte":"n3147614052","nome":"La Bottega di Edo","tipologia":"bottega","cap":"28010","comune":"Ameno","indirizzo":"Via Menni e Giolli 1","telefono":"+39 0322 998191","sito":"https://www.labottegadiedo.com/"},
 {"fonte":"n7944917089","nome":"Comunità montana dei 2 laghi \"Caseificio di Coiromonte\"\"","tipologia":"bottega","cap":"28011","comune":"Armeno","indirizzo":"Via Monte Rosa 12","telefono":"+39 0322 900333"},
 {"fonte":"n5851558115","nome":"Mirapuri Alimentari","tipologia":"bottega","cap":"28011","comune":"Armeno","indirizzo":"Via Bertani 8","telefono":"+39 0322 900263"},
-{"fonte":"n10724494798","nome":"A&O","tipologia":"bottega","comune":"Arona"},
 {"fonte":"n6635130860","nome":"Agrimacelleria Molino del Sabbione","tipologia":"macelleria","cap":"28041","comune":"Arona","indirizzo":"Via Italia 16","telefono":"+39 0322 242280","sito":"https://www.molinodelsabbione.it/"},
 {"fonte":"n6751789233","nome":"Bottega della birra","tipologia":"enoteca","cap":"28041","comune":"Arona","indirizzo":"Via Antonio Gramsci 5","telefono":"+39 347 051 6923","sito":"http://www.bottegadellabirra.it/"},
 {"fonte":"n6710323538","nome":"Capricci di Sicilia","tipologia":"salumeria","cap":"28041","comune":"Arona","indirizzo":"Via Venti Settembre 5","telefono":"+39 340 240 1614"},
@@ -36,7 +35,6 @@
 {"fonte":"n4336690361","nome":"Macelleria Minella","tipologia":"macelleria","comune":"Castelletto sopra Ticino"},
 {"fonte":"n4086717260","nome":"Mazzucco Sandro Macelleria equina","tipologia":"macelleria","comune":"Castelletto sopra Ticino"},
 {"fonte":"n4739383852","nome":"Vino Sfuso","tipologia":"enoteca","comune":"Castelletto sopra Ticino"},
-{"fonte":"n11513606258","nome":"Sigma","tipologia":"bottega","comune":"Cerano"},
 {"fonte":"n5691528277","nome":"Bottega di Atelier 04","tipologia":"bottega","comune":"Colazza","indirizzo":"Via per Invorio 2","telefono":"+39 0322 218462"},
 {"fonte":"n12673400093","nome":"Emporio del gusto","tipologia":"salumeria","comune":"Comignago"},
 {"fonte":"w150795209","nome":"Alimentari Grossini Ernestina","tipologia":"bottega","comune":"Cressa"},
@@ -74,7 +72,6 @@
 {"fonte":"n5876563634","nome":"La Siciliana","tipologia":"salumeria","cap":"28100","comune":"Novara","indirizzo":"Corso Milano 68v","telefono":"+39 0321 691077","email":"contatti@prodottitipicilasiciliana.it","sito":"http://prodottitipicilasiciliana.it","partita_iva":"01388370031"},
 {"fonte":"n11362349378","nome":"Malnat","tipologia":"enoteca","comune":"Novara"},
 {"fonte":"n5876790959","nome":"Nuvolone Graziella","tipologia":"bottega","cap":"28100","comune":"Novara","indirizzo":"Via Ludovico Antonio Muratori 15","telefono":"+39 0321 469392"},
-{"fonte":"w207162781","nome":"Sigma Mini Market","tipologia":"bottega","comune":"Novara"},
 {"fonte":"n12230288164","nome":"Vineria","tipologia":"enoteca","comune":"Novara"},
 {"fonte":"n13288013933","nome":"Al Baitel Oleggio","tipologia":"salumeria","comune":"Oleggio","indirizzo":"Via Valle 29","sito":"https://www.facebook.com/saporidivaltellina/"},
 {"fonte":"n13288046928","nome":"Casa del Formaggio","tipologia":"bottega","comune":"Oleggio","indirizzo":"Via Valle 13","sito":"https://www.casadelformaggiosnc.it/"},
@@ -96,6 +93,5 @@
 {"fonte":"n14489289262","nome":"Salumeria Tarabbia","tipologia":"macelleria","comune":"Suno"},
 {"fonte":"n8815731057","nome":"Macelleria Bellogini","tipologia":"macelleria","comune":"Vicolungo"},
 {"fonte":"n8861335721","nome":"Molino Pallanza","tipologia":"bottega","comune":"Vicolungo"},
-{"fonte":"n10087847794","nome":"Salumeria Ticozzelli","tipologia":"macelleria","cap":"28060","comune":"Vicolungo","indirizzo":"Via Quattro Novembre 2"},
-{"fonte":"n4419242830","nome":"Signorvino","tipologia":"enoteca","comune":"Vicolungo","sito":"https://www.signorvino.com/it/negozi/piemonte/novara/vicolungo_san_martino_di_zusiagna_73-75_e_piazza_santa_rita/B015.html"}
+{"fonte":"n10087847794","nome":"Salumeria Ticozzelli","tipologia":"macelleria","cap":"28060","comune":"Vicolungo","indirizzo":"Via Quattro Novembre 2"}
 ]}
