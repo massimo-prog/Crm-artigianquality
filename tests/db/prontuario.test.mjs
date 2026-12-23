@@ -73,3 +73,29 @@ test('eseguire la migrazione una seconda volta non tocca le schede', async () =>
   await t.sql(readFileSync(migrazione, 'utf8'));
   assert.deepEqual(await elenco(admin), prima);
 });
+
+test('la correzione sugli estratti vegetali aggiorna le bozze ma non le schede toccate a mano', async () => {
+  const file = readFileSync(new URL('../../supabase/migrations/20261223220000_prontuario_estratti.sql', import.meta.url), 'utf8');
+  const nitriti = (await elenco(admin)).find((s) => s.titolo === 'I nitriti fanno male?');
+  assert.match(nitriti.risposta, /spinacio/);
+  assert.ok(!nitriti.pubblicata && nitriti.da_verificare);
+
+  assert.match((await elenco(admin)).find((s) => s.titolo === 'Da dove viene il tartufo?').risposta, /Cagli/);
+
+  // Tabella come dopo il primo file, con una scheda già corretta dall'amministratore.
+  await t.sql('delete from prontuario');
+  await t.sql(readFileSync(migrazione, 'utf8'));
+  const classica = (await elenco(admin)).find((s) => s.titolo.startsWith('Classica:'));
+  await salva(admin, classica.id, scheda({ sezione: 'punti_forti', titolo: classica.titolo, risposta: 'Scritta a mano' }));
+  await t.sql(file);
+  const dopo = await elenco(admin);
+  assert.equal(dopo.find((s) => s.id === classica.id).risposta, 'Scritta a mano');
+  assert.ok(dopo.some((s) => s.titolo === 'Senza nitriti aggiunti è sicura?'));
+  await t.sql(file);
+  assert.deepEqual(await elenco(admin), dopo);
+
+  // Dopo una versione precedente del file, eseguita dall'SQL Editor.
+  await t.sql(`update prontuario set risposta = 'Versione precedente', aggiornata_il = clock_timestamp() where titolo = 'I nitriti fanno male?'`);
+  await t.sql(file);
+  assert.match((await elenco(admin)).find((s) => s.titolo === 'I nitriti fanno male?').risposta, /senza nitriti e nitrati aggiunti/);
+});
