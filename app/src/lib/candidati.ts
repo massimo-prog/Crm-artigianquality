@@ -83,7 +83,7 @@ export const datiCandidato = (c: Candidato): Partial<DatiAttivita> & { fonte: st
   telefono: c.telefono ?? '',
   email: c.email ?? '',
   partita_iva: c.partita_iva ?? '',
-  note: c.sito ? `Sito: ${c.sito}` : '',
+  note: [c.sito && `Sito: ${c.sito}`, `Mappa: ${linkMappa(c.fonte)}`].filter(Boolean).join('\n'),
 });
 
 const TIPI = { n: 'node', w: 'way', r: 'relation' } as const;

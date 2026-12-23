@@ -24,7 +24,7 @@ describe('ricerca di nuovi clienti', () => {
   });
   test('il sito finisce nelle note, la fonte resta', () => {
     const [c] = candidati('BO', [a('w9', 'Bologna', { sito: 'www.esempio.it' })], comuni, [bologna], null);
-    expect(datiCandidato(c)).toMatchObject({ fonte: 'w9', cap: '40100', provincia: 'BO', note: 'Sito: www.esempio.it' });
+    expect(datiCandidato(c)).toMatchObject({ fonte: 'w9', cap: '40100', provincia: 'BO', note: 'Sito: www.esempio.it\nMappa: https://www.openstreetmap.org/way/9' });
   });
   test('si aprono solo indirizzi web', () => {
     expect(linkSito('www.esempio.it')).toBe('https://www.esempio.it/');
