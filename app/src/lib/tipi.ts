@@ -196,6 +196,42 @@ export interface FatturatoAgente {
   obiettivo_anno: number | null;
 }
 
+/** Riga della funzione provvigioni_agenti: importi del mese, senza IVA. */
+export interface ProvvigioneAgente {
+  agente_id: string;
+  nome: string;
+  attivo: boolean;
+  fatturato: number;
+  diretta: number;
+  fatturato_sub: number;
+  da_sub: number;
+  totale: number;
+}
+
+/** Riga della funzione provvigioni_dettaglio: una fattura, o il totale di un sub-agente. */
+export interface RigaProvvigione {
+  diretta: boolean;
+  /** Nullo per i sub-agenti: "nome" è il loro, sennò è il cliente. */
+  ordine_id: number | null;
+  nome: string;
+  data: string | null;
+  imponibile: number;
+  aliquota: number;
+  provvigione: number;
+}
+
+/** Una fattura registrata, corretta o annullata dopo la fine del suo mese. */
+export interface VariazioneFattura {
+  id: number;
+  quando: string;
+  ordine_id: number | null;
+  nome: string;
+  prima_data: string | null;
+  prima_imponibile: number | null;
+  dopo_data: string | null;
+  dopo_imponibile: number | null;
+}
+
 export interface Obiettivo {
   agente_id: string;
   anno: number;

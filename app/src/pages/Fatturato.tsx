@@ -2,11 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { sb } from '../lib/supabase';
 import { testoErrore } from '../lib/errori';
 import { Msg } from '../lib/Msg';
-import { euro2, mesePiu, nomeMese, oggi } from '../lib/formato';
+import { meseCorrente, SceltaMese } from '../lib/SceltaMese';
+import { euro2, nomeMese, oggi } from '../lib/formato';
 import { importo, importoScritto } from '../lib/ordini';
 import type { FatturatoAgente, Messaggio, Obiettivo } from '../lib/tipi';
-
-const meseCorrente = () => `${oggi().slice(0, 7)}-01`;
 
 /** Solo amministratore: fatturato del mese e dell'anno di ogni agente, con gli obiettivi. */
 export function FatturatoAgenti() {
@@ -36,12 +35,7 @@ export function FatturatoAgenti() {
   const somma = (k: 'mese' | 'anno') => (righe ?? []).reduce((t, r) => t + Math.round(Number(r[k]) * 100), 0) / 100;
   return (
     <>
-      <label className="m">
-        Mese
-        <select style={{ marginTop: 2 }} value={mese} onChange={(e) => { setMsg(null); setMese(e.target.value); }}>
-          {Array.from({ length: 13 }, (_, i) => mesePiu(meseCorrente(), -i)).map((m) => <option key={m} value={m}>{nomeMese(m)}</option>)}
-        </select>
-      </label>
+      <SceltaMese mese={mese} onCambia={(m) => { setMsg(null); setMese(m); }} />
       <Msg m={msg} />
       {righe === null ? !msg && <p className="m">Caricamento…</p> : (
         <>

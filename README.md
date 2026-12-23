@@ -12,8 +12,9 @@ clienti, ordini e provvigioni sul fatturato emesso. Supabase (regione UE) + web 
 | 1. Base | Login, ruoli, permessi per riga, agenti, zone CAP | Online |
 | 2. Opportunità | Opportunità, storico azioni, importazione, clienti, richieste | Online |
 | 3. Ordini | Listino, modulo d'ordine, invio email | Online |
-| Logistica e fatturato | Ruolo logistica, spedizione con fattura, obiettivi degli agenti | Pronta |
-| 4. Fatture e provvigioni | Importazione, vista provvigioni, estratti | Da fare |
+| Logistica e fatturato | Ruolo logistica, spedizione con fattura, obiettivi degli agenti | Online |
+| 4. Provvigioni | Provvigioni del mese, con le fatture che le compongono | Pronta |
+| 4. Fatture | Importazione da TeamSystem, esportazione per la liquidazione | Da fare |
 
 ## Fase 1 in breve
 
@@ -84,6 +85,19 @@ clienti, ordini e provvigioni sul fatturato emesso. Supabase (regione UE) + web 
 - **Obiettivi** (`obiettivi`): uno mensile, uguale per tutti i mesi, e uno annuo, per ogni anno. Li scrive l'amministratore in
   Agenti > Fatturato; ogni agente vede i propri in Ordini.
 - Regole e permessi: `supabase/migrations/20261223140000_logistica_e_obiettivi.sql`.
+
+## Provvigioni
+
+- **Maturano alla fattura** (scelta del 23/12/2026), sul valore senza IVA, nel mese della data della fattura:
+  aliquota diretta × fatturato proprio + aliquota sui sub-agenti × fatturato dei sub-agenti. La seconda è un extra
+  a carico dell'azienda e non si toglie al sub-agente. Ogni riga è arrotondata al centesimo e il totale è la somma delle righe.
+- **Il passato non cambia da solo**: valgono l'aliquota e il capo agente del giorno della fattura (`aliquote`, `capi_storico`),
+  e l'agente è quello dell'ordine. Prima della prima aliquota o del primo legame conosciuto vale il primo.
+- **Si calcolano, non si salvano**: correggere o annullare una fattura cambia la provvigione. Se il mese era già finito,
+  il cambiamento resta in `fatture_variazioni` e si vede in quel mese.
+- **Chi vede cosa**: l'amministratore tutti, in Agenti > Provvigioni; ogni agente solo le proprie; il capo agente il totale
+  di ogni sub-agente, senza i clienti; la logistica nulla.
+- Regole e permessi: `supabase/migrations/20261223150000_provvigioni.sql`.
 
 Come metterla online: [docs/SETUP.md](docs/SETUP.md).
 

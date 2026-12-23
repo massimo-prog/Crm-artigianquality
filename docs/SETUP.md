@@ -28,6 +28,7 @@ e **Vercel** (pubblica l'app su un indirizzo web).
 10. E con [`supabase/migrations/20261223120000_clienti_e_agenti.sql`](../supabase/migrations/20261223120000_clienti_e_agenti.sql).
 11. E con [`supabase/migrations/20261223130000_note_prodotti.sql`](../supabase/migrations/20261223130000_note_prodotti.sql).
 12. E con [`supabase/migrations/20261223140000_logistica_e_obiettivi.sql`](../supabase/migrations/20261223140000_logistica_e_obiettivi.sql).
+13. E con [`supabase/migrations/20261223150000_provvigioni.sql`](../supabase/migrations/20261223150000_provvigioni.sql).
    Se Supabase avvisa che la query contiene operazioni distruttive, conferma: non cancella dati.
 
 ## 3. Chiudi le registrazioni libere
