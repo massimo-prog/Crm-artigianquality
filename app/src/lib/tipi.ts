@@ -435,3 +435,21 @@ export interface DatiCruscotto {
   perse: OpportunitaChiusa[];
   nuovi: { id: number; nome: string; agente: string | null; acquisito_il: string; ordini: number }[];
 }
+
+export type SezioneProntuario = 'punti_forti' | 'confronti' | 'obiezioni';
+
+/** Scheda del prontuario (funzione prontuario_elenco). Gli agenti ricevono solo quelle pubblicate. */
+export interface SchedaProntuario {
+  id: number;
+  sezione: SezioneProntuario;
+  titolo: string;
+  /** La frase da dire al cliente. */
+  risposta: string;
+  approfondimento: string | null;
+  evita: string | null;
+  /** Una per riga: "nome" oppure "nome | https://indirizzo". */
+  fonti: string | null;
+  /** Cosa resta da confermare: finché c'è, la scheda non si pubblica. */
+  da_verificare: string | null;
+  pubblicata: boolean;
+}

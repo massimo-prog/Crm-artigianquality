@@ -98,3 +98,9 @@ span.barra{display:block}
 .apri .barra{width:100%}
 .vedi{color:var(--ac);font-size:13px;text-decoration:underline}
 .acapo{white-space:normal}
+
+/* Prontuario */
+.titolo-scheda{font:600 18px/1.25 var(--titoli)}
+.da-dire{font-size:16px;line-height:1.5}
+.c h3{font-size:13px;margin:12px 0 2px;color:var(--ac)}
+.c p.m a{color:var(--ac)}

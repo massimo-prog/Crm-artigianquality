@@ -18,6 +18,7 @@ clienti, ordini e provvigioni sul fatturato emesso. Supabase (regione UE) + web 
 | Clienti acquisiti | Telefonate, visite ed email con lo storico, e il prossimo passo | Pronta |
 | Agenda | Prossimo passo di opportunità e clienti, clienti da risentire, opportunità ferme | Pronta |
 | Cruscotto, vendite e campioni | Il mese in una pagina, prodotti per zona, campioni diventati ordini | Pronta |
+| Prontuario | Confronti con altre mortadelle e risposte alle obiezioni | Pronta |
 | 4. Fatture | Importazione da TeamSystem, esportazione per la liquidazione | Da fare |
 
 ## Fase 1 in breve
@@ -137,6 +138,17 @@ clienti, ordini e provvigioni sul fatturato emesso. Supabase (regione UE) + web 
 - **Quando un campione è diventato ordine**: per un nuovo cliente col primo ordine inviato, qualunque prodotto contenga; per chi era
   già cliente, con un ordine che contiene un prodotto assaggiato. Si contano le attività, non le consegne.
 - Regole e permessi: `supabase/migrations/20261223200000_cruscotto_vendite_campioni.sql`.
+
+## Prontuario di vendita
+
+- **Schede** (`prontuario`): punti forti, confronti e obiezioni, con la frase da dire, cosa sapere, cosa evitare e le fonti.
+  Gli agenti le cercano dalla scheda Prontuario; l'amministratore le scrive, le corregge e le toglie dalla stessa pagina.
+- **Bozze**: gli agenti vedono solo le schede pubblicate. Una scheda con qualcosa in "Da confermare" non si può pubblicare,
+  e lo impone il database: le frasi si ripetono ai clienti e alcune riguardano marchi di altri.
+- **Prime schede**: scritte da catalogo 2026, listino ed etichette pubbliche, consultate il 23/12/2026. Le ricette dei concorrenti cambiano.
+- **Solo a voce**: i confronti non sono pensati per volantini o social, dove valgono le regole sulla pubblicità comparativa.
+- **Domande nuove**: l'agente le invia dalla pagina e arrivano in Richieste.
+- Regole e permessi: `supabase/migrations/20261223210000_prontuario.sql`.
 
 ## Ricerca di nuovi clienti
 
