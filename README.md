@@ -88,8 +88,8 @@ clienti, ordini e provvigioni sul fatturato emesso. Supabase (regione UE) + web 
 
 ## Agenda e clienti da risentire
 
-- **Prossimo passo** (`promemoria`): uno solo per opportunità assegnata o cliente, con data e cosa fare. Si fissa registrando
-  un'azione, dalla scheda o da Clienti. Si vede nell'app: non partono email né notifiche.
+- **Prossimo passo** (`promemoria`): uno solo per opportunità assegnata o cliente, con data e cosa fare. Si fissa dalla
+  scheda o da Clienti; per i clienti anche registrando un'azione. Nella scheda opportunità ha una sezione sua, dopo "Registra un'azione". Si vede nell'app: non partono email né notifiche.
 - **Si chiude da solo** con un'azione registrata, o un ordine inviato, dal suo giorno in poi, e quando l'opportunità è vinta,
   persa o torna libera. Se cambia l'agente, passa al nuovo.
 - **Clienti da risentire** (`clienti_elenco.da_risentire`): dall'ultimo ordine è passato il tempo medio di riacquisto più un

@@ -13,7 +13,7 @@ import { SchedaCliente } from './SchedaCliente';
 
 type Pannello = 'modifica' | 'vinta' | 'persa' | null;
 
-/** Un'opportunità: dati, registrazione delle azioni e storico. */
+/** Un'opportunità: dati, registrazione delle azioni, prossimo passo e storico. */
 export function SchedaOpportunita({ id, profilo, agenti, avviso, onOrdine, onIndietro }: {
   id: number;
   profilo: Profilo;
@@ -149,21 +149,23 @@ export function SchedaOpportunita({ id, profilo, agenti, avviso, onOrdine, onInd
         )}
       </div>
 
+      {posso && o.stato === 'assegnata' && (
+        <RegistraAzione passoIl={o.passo_il} senzaPasso attesa={attesa} onSalva={(a, ok) => esegui('registra_azione', { p_id: id, ...a }, ok)} />
+      )}
+
       {o.stato === 'assegnata' && (posso || o.passo_il) && (
         <div className="c">
           <b>Prossimo passo</b>
+          {posso && !o.passo_il && <div className="m">Lo ritrovi in Agenda nel giorno che scegli.</div>}
           <ProssimoPasso
             p={o}
+            aperto
             attesa={attesa}
             sola={!posso}
             onSalva={(p) => esegui('promemoria_opportunita', { p_id: id, p_quando: p.quando, p_testo: p.testo }, `Prossimo passo fissato: ${giornoVicino(p.quando)}.`)}
             onTogli={() => esegui('togli_promemoria', { p_id: o.promemoria_id }, 'Prossimo passo tolto.')}
           />
         </div>
-      )}
-
-      {posso && o.stato === 'assegnata' && (
-        <RegistraAzione passoIl={o.passo_il} attesa={attesa} onSalva={(a, ok) => esegui('registra_azione', { p_id: id, ...a }, ok)} />
       )}
       {o.stato === 'vinta' && cliente !== null && (
         <div className="c">

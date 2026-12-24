@@ -38,9 +38,11 @@ export function SceltaPasso({ p, cambia, facoltativo }: { p: BozzaPasso; cambia:
 }
 
 /** Il prossimo passo già fissato, se c'è, e il modulo per fissarlo o spostarlo. */
-export function ProssimoPasso({ p, titolo = 'Fissa il prossimo passo', attesa, sola, onSalva, onTogli }: {
+export function ProssimoPasso({ p, titolo = 'Fissa il prossimo passo', aperto, attesa, sola, onSalva, onTogli }: {
   p: Passo;
   titolo?: string;
+  /** Se non c'è ancora un passo, mostra subito il modulo senza doverlo aprire. */
+  aperto?: boolean;
   attesa?: boolean;
   /** Si può solo leggere. */
   sola?: boolean;
@@ -55,12 +57,25 @@ export function ProssimoPasso({ p, titolo = 'Fissa il prossimo passo', attesa, s
           <div className="nota">{p.passo}</div>
         </div>
       )}
-      {!sola && <ModuloPasso titolo={p.passo_il ? 'Sposta o cambia' : titolo} testo={p.passo ?? ''} attesa={attesa} onSalva={onSalva} onTogli={p.passo_il ? onTogli : undefined} />}
+      {!sola && (aperto && !p.passo_il
+        ? <CampiPasso testo="" attesa={attesa} onSalva={onSalva} />
+        : <ModuloPasso titolo={p.passo_il ? 'Sposta o cambia' : titolo} testo={p.passo ?? ''} attesa={attesa} onSalva={onSalva} onTogli={p.passo_il ? onTogli : undefined} />)}
     </>
   );
 }
 
 const Maiuscolo = ({ t }: { t: string }) => <>{t.charAt(0).toUpperCase() + t.slice(1)}</>;
+
+/** Giorno, cosa fare e il pulsante per salvare. */
+function CampiPasso({ testo, attesa, onSalva }: { testo: string; attesa?: boolean; onSalva: (p: BozzaPasso) => Promise<boolean> }) {
+  const [d, setD] = useState<BozzaPasso>({ quando: '', testo });
+  return (
+    <>
+      <SceltaPasso p={d} cambia={setD} />
+      <button className="b" disabled={attesa || !d.quando} onClick={() => onSalva(d)}>Salva in Agenda</button>
+    </>
+  );
+}
 
 export function ModuloPasso({ titolo, testo, attesa, onSalva, onTogli }: {
   titolo: string;
@@ -71,12 +86,10 @@ export function ModuloPasso({ titolo, testo, attesa, onSalva, onTogli }: {
   onTogli?: () => void;
 }) {
   const [aperto, setAperto] = useState(false);
-  const [d, setD] = useState<BozzaPasso>(PASSO_VUOTO);
   return (
-    <details style={{ marginTop: 8 }} open={aperto} onToggle={(e) => { if (e.currentTarget.open !== aperto) { setAperto(e.currentTarget.open); setD({ quando: '', testo }); } }}>
+    <details style={{ marginTop: 8 }} open={aperto} onToggle={(e) => { if (e.currentTarget.open !== aperto) setAperto(e.currentTarget.open); }}>
       <summary className="m">{titolo}</summary>
-      <SceltaPasso p={d} cambia={setD} />
-      <button className="b" disabled={attesa || !d.quando} onClick={async () => { if (await onSalva(d)) setAperto(false); }}>Salva in Agenda</button>
+      {aperto && <CampiPasso testo={testo} attesa={attesa} onSalva={async (d) => { const ok = await onSalva(d); if (ok) setAperto(false); return ok; }} />}
       {onTogli && <button className="b sec" style={{ marginTop: 8 }} disabled={attesa} onClick={onTogli}>Togli dall’Agenda</button>}
     </details>
   );
