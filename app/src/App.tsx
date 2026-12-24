@@ -144,13 +144,20 @@ export function App() {
         ? [['agenda', 'Agenda'], ['cruscotto', 'Cruscotto'], ['opportunita', 'Opportunità'], ...trova, ['ordini', 'Ordini'], ['clienti', 'Clienti'], ['prontuario', 'Prontuario'], ['richieste', inAttesa ? `Richieste (${inAttesa})` : 'Richieste'], ['agenti', 'Agenti'], ['zone', 'Zone'], ['account', 'Impostazioni']]
         : profilo.ruolo === 'logistica' ? [['ordini', 'Ordini'], ['account', 'Profilo']]
         : [['agenda', daFare ? `Agenda (${daFare})` : 'Agenda'], ['opportunita', 'Opportunità'], ...trova, ['ordini', 'Ordini'], ['clienti', 'Clienti'], ['prontuario', 'Prontuario'], ['vendite', 'Vendite'], ['provvigioni', 'Provvigioni'], ['richieste', 'Richieste'], ['miezone', 'Le mie zone'], ['account', 'Profilo']];
+      // Tutte le voci sempre in vista: su due righe quando sono tante, senza scorrere di lato.
+      const meta = Math.ceil(T.length / 2);
+      const righe = T.length > 5 ? [T.slice(0, meta), T.slice(meta)] : [T];
       const corrente = T.some((t) => t[0] === tab) ? tab : T[0][0];
       const apriOrdine = (id: number) => { setOrdine(id); setTab('ordini'); };
       return (
         <Guscio>
           <nav>
-            {T.map(([k, n]) => (
-              <button key={k} className={corrente === k ? 'on' : ''} onClick={() => { setOrdine(null); setTab(k); }}>{n}</button>
+            {righe.map((riga) => (
+              <div key={riga[0][0]}>
+                {riga.map(([k, n]) => (
+                  <button key={k} className={corrente === k ? 'on' : ''} onClick={() => { setOrdine(null); setTab(k); }}>{n}</button>
+                ))}
+              </div>
             ))}
           </nav>
           {corrente === 'agenda' && <Agenda profilo={profilo} onOrdine={apriOrdine} onCambiata={contaAgenda} />}
