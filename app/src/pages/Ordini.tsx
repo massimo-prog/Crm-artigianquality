@@ -14,7 +14,7 @@ type Vista = 'bozza' | 'inviato' | 'conclusi' | 'listino';
 const VISTE: [Vista, string][] = [['bozza', 'Da inviare'], ['inviato', 'Inviati'], ['conclusi', 'Spediti'], ['listino', 'Listino']];
 const VISTE_LOGISTICA: [Vista, string][] = [['inviato', 'Da spedire'], ['conclusi', 'Spediti']];
 const VUOTI: Record<Vista, string> = {
-  bozza: 'Nessun ordine da inviare. Un ordine nasce da un’opportunità vinta o dal pulsante “Nuovo ordine” nella scheda Clienti.',
+  bozza: 'Nessun ordine da inviare. Un ordine nasce da un’opportunità vinta o dal pulsante “Nuovo ordine” nella scheda del cliente.',
   inviato: 'Nessun ordine inviato in attesa di spedizione.',
   conclusi: 'Nessun ordine spedito.',
   listino: '',

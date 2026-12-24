@@ -150,7 +150,7 @@ export function SchedaOpportunita({ id, profilo, agenti, avviso, onOrdine, onInd
       </div>
 
       {posso && o.stato === 'assegnata' && (
-        <RegistraAzione passoIl={o.passo_il} senzaPasso attesa={attesa} onSalva={(a, ok) => esegui('registra_azione', { p_id: id, ...a }, ok)} />
+        <RegistraAzione passoIl={o.passo_il} attesa={attesa} onSalva={(a, ok) => esegui('registra_azione', { p_id: id, ...a }, ok)} />
       )}
 
       {o.stato === 'assegnata' && (posso || o.passo_il) && (
@@ -159,7 +159,6 @@ export function SchedaOpportunita({ id, profilo, agenti, avviso, onOrdine, onInd
           {posso && !o.passo_il && <div className="m">Lo ritrovi in Agenda nel giorno che scegli.</div>}
           <ProssimoPasso
             p={o}
-            aperto
             attesa={attesa}
             sola={!posso}
             onSalva={(p) => esegui('promemoria_opportunita', { p_id: id, p_quando: p.quando, p_testo: p.testo }, `Prossimo passo fissato: ${giornoVicino(p.quando)}.`)}

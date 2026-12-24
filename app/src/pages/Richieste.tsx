@@ -102,7 +102,7 @@ function Decisione({ q, agenti, onDecidi }: { q: Richiesta; agenti: Profilo[]; o
           {agenti.filter((a) => !cambio || a.id !== q.richiedente_id).map((a) => <option key={a.id} value={a.id}>{a.nome}</option>)}
         </select>
       </label>}
-      {q.tipo === 'sconto_cliente' && <p className="m">Se approvi, gli ordini di questo cliente fino al {perc(q.dati.sconto ?? 0)} non ti chiederanno più l’approvazione. Puoi toglierlo da Clienti.</p>}
+      {q.tipo === 'sconto_cliente' && <p className="m">Se approvi, gli ordini di questo cliente fino al {perc(q.dati.sconto ?? 0)} non ti chiederanno più l’approvazione. Puoi toglierlo dalla sua scheda.</p>}
       {q.tipo === 'altro' && <p className="m">L’agente leggerà la risposta nella sua scheda Richieste. Nel CRM non cambia altro.</p>}
       <input placeholder={q.tipo === 'altro' ? 'Risposta per l’agente (facoltativa)' : 'Nota per l’agente (facoltativa)'} value={nota} onChange={(e) => setNota(e.target.value)} />
       <div className="r">

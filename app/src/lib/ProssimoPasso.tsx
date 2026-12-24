@@ -37,12 +37,9 @@ export function SceltaPasso({ p, cambia, facoltativo }: { p: BozzaPasso; cambia:
   );
 }
 
-/** Il prossimo passo già fissato, se c'è, e il modulo per fissarlo o spostarlo. */
-export function ProssimoPasso({ p, titolo = 'Fissa il prossimo passo', aperto, attesa, sola, onSalva, onTogli }: {
+/** Il prossimo passo già fissato, col modulo chiuso per spostarlo, o il modulo aperto per fissarlo. */
+export function ProssimoPasso({ p, attesa, sola, onSalva, onTogli }: {
   p: Passo;
-  titolo?: string;
-  /** Se non c'è ancora un passo, mostra subito il modulo senza doverlo aprire. */
-  aperto?: boolean;
   attesa?: boolean;
   /** Si può solo leggere. */
   sola?: boolean;
@@ -57,9 +54,9 @@ export function ProssimoPasso({ p, titolo = 'Fissa il prossimo passo', aperto, a
           <div className="nota">{p.passo}</div>
         </div>
       )}
-      {!sola && (aperto && !p.passo_il
-        ? <CampiPasso testo="" attesa={attesa} onSalva={onSalva} />
-        : <ModuloPasso titolo={p.passo_il ? 'Sposta o cambia' : titolo} testo={p.passo ?? ''} attesa={attesa} onSalva={onSalva} onTogli={p.passo_il ? onTogli : undefined} />)}
+      {!sola && (p.passo_il
+        ? <ModuloPasso titolo="Sposta o cambia" testo={p.passo ?? ''} attesa={attesa} onSalva={onSalva} onTogli={onTogli} />
+        : <CampiPasso testo="" attesa={attesa} onSalva={onSalva} />)}
     </>
   );
 }

@@ -20,5 +20,5 @@ export function DatiCliente({ c }: { c: DatiOrdini }) {
 /** Di quanto è in ritardo rispetto al suo solito. */
 export function Ritardo({ c }: { c: { atteso_il: string | null } }) {
   if (!c.atteso_il) return null;
-  return <div className="tag" style={{ marginTop: 6 }}>Di solito avrebbe riordinato entro il {giorno(c.atteso_il)}: è in ritardo di {giorni(giorniTra(c.atteso_il, oggi()))}</div>;
+  return <span className="tag" style={{ display: 'block', marginTop: 6 }}>Di solito avrebbe riordinato entro il {giorno(c.atteso_il)}: è in ritardo di {giorni(giorniTra(c.atteso_il, oggi()))}</span>;
 }
