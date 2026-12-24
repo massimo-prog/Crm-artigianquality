@@ -7,19 +7,26 @@ import { Fascetta } from '../lib/Linea';
 import { euro2, kg, quanti } from '../lib/formato';
 import { nomeBreve } from '../lib/linee';
 import { inizio, SceltaPeriodo, type Periodo } from '../lib/SceltaPeriodo';
+import { usaAgenti } from '../lib/usaAgenti';
 import type { Messaggio, Profilo, VenditeProdotti, ZonaVendite } from '../lib/tipi';
 import { Campioni } from './Campioni';
+import { Provvigioni } from './Provvigioni';
 
-/** Per l'agente: le proprie vendite per prodotto e i propri campioni. */
+/** Vendite per prodotto, campioni e provvigioni: l'agente vede i propri, l'amministratore quelli di tutti o di un agente a scelta. */
 export function Vendite({ profilo, onOrdine }: { profilo: Profilo; onOrdine: (id: number) => void }) {
-  const [vista, setVista] = useState<'prodotti' | 'campioni'>('prodotti');
+  const admin = profilo.ruolo === 'amministratore';
+  const agenti = usaAgenti(admin);
+  const [vista, setVista] = useState<'prodotti' | 'campioni' | 'provvigioni'>('prodotti');
   return (
     <>
       <div className="seg" role="group" aria-label="Vendite">
         <button className={vista === 'prodotti' ? 'on' : ''} aria-pressed={vista === 'prodotti'} onClick={() => setVista('prodotti')}>Prodotti</button>
         <button className={vista === 'campioni' ? 'on' : ''} aria-pressed={vista === 'campioni'} onClick={() => setVista('campioni')}>Campioni</button>
+        <button className={vista === 'provvigioni' ? 'on' : ''} aria-pressed={vista === 'provvigioni'} onClick={() => setVista('provvigioni')}>Provvigioni</button>
       </div>
-      {vista === 'prodotti' ? <VendutoPerProdotto agenti={[]} /> : <Campioni profilo={profilo} agenti={[]} onOrdine={onOrdine} />}
+      {vista === 'prodotti' && <VendutoPerProdotto agenti={agenti} />}
+      {vista === 'campioni' && <Campioni profilo={profilo} agenti={agenti} onOrdine={onOrdine} />}
+      {vista === 'provvigioni' && <Provvigioni admin={admin} onOrdine={onOrdine} />}
     </>
   );
 }
