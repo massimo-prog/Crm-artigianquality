@@ -22,7 +22,7 @@ export function CampiAzione({ a, cambia }: { a: BozzaAzione; cambia: (a: BozzaAz
           </button>
         ))}
       </div>
-      <textarea rows={3} placeholder="Nota: cosa vi siete detti, cosa fare dopo" value={a.note} onChange={(e) => cambia({ ...a, note: e.target.value })} />
+      <textarea rows={3} placeholder="Nota: cosa vi siete detti" value={a.note} onChange={(e) => cambia({ ...a, note: e.target.value })} />
       <label className="m">
         Quando
         <input type="datetime-local" value={a.quando || adessoLocale()} onChange={(e) => cambia({ ...a, quando: e.target.value })} />

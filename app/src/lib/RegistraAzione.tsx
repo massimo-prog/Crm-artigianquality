@@ -5,9 +5,11 @@ import { dataOra, giornoVicino, oggi } from './formato';
 import { NOMI_AZIONE, type Azione } from './tipi';
 
 /** Registra una telefonata, visita o email e, se si vuole, il prossimo passo. */
-export function RegistraAzione({ passoIl, attesa, onSalva }: {
+export function RegistraAzione({ passoIl, senzaPasso, attesa, onSalva }: {
   /** Il prossimo passo già fissato (AAAA-MM-GG), se c'è. */
   passoIl: string | null;
+  /** Il prossimo passo si fissa altrove nella scheda: qui non si chiede. */
+  senzaPasso?: boolean;
   attesa: boolean;
   /** Riceve i parametri comuni a registra_azione e registra_azione_cliente, e il messaggio da mostrare. */
   onSalva: (args: Record<string, unknown>, ok: string) => Promise<boolean>;
@@ -30,13 +32,17 @@ export function RegistraAzione({ passoIl, attesa, onSalva }: {
     <div className="c">
       <b>Registra un’azione</b>
       <CampiAzione a={bozza} cambia={setBozza} />
-      <div style={{ marginBottom: 8 }}>
-        <span className="m">E poi? Il prossimo passo finisce in Agenda</span>
-        <SceltaPasso p={passo} cambia={setPasso} facoltativo />
-        {passoIl && !passo.quando && (
-          <div className="m">{passoIl > oggi() ? `Resta quello già fissato: ${giornoVicino(passoIl)}.` : 'Salvando, quello già fissato risulta fatto.'}</div>
-        )}
-      </div>
+      {senzaPasso ? passoIl && passoIl <= oggi() && (
+        <div className="m" style={{ marginBottom: 8 }}>Salvando, il prossimo passo già fissato risulta fatto.</div>
+      ) : (
+        <div style={{ marginBottom: 8 }}>
+          <span className="m">E poi? Il prossimo passo finisce in Agenda</span>
+          <SceltaPasso p={passo} cambia={setPasso} facoltativo />
+          {passoIl && !passo.quando && (
+            <div className="m">{passoIl > oggi() ? `Resta quello già fissato: ${giornoVicino(passoIl)}.` : 'Salvando, quello già fissato risulta fatto.'}</div>
+          )}
+        </div>
+      )}
       <button className="b" disabled={attesa || !bozza.note.trim()} onClick={registra}>Salva nello storico</button>
     </div>
   );
