@@ -15,7 +15,7 @@ h1{font:500 24px/1.2 var(--titoli);margin:0}
 .testata.accesso img{height:150px}
 main.accesso{max-width:440px}
 main.accesso h1{font-size:32px;text-align:center;margin:20px 0 18px}
-nav{display:grid;gap:5px;margin-bottom:12px}
+nav{display:grid;gap:5px;margin-bottom:24px}
 nav>div{display:flex;gap:5px;min-width:0}
 nav button{flex:1 1 auto;min-height:42px;padding:4px;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;font:600 13px/1.15 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif}
 nav button.on{background:var(--pieno);color:#fff;border-color:var(--pieno)}
