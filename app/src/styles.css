@@ -19,7 +19,7 @@ nav{display:grid;gap:5px;margin-bottom:12px}
 nav>div{display:flex;gap:5px;min-width:0}
 nav button{flex:1 1 auto;min-height:42px;padding:4px;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;font:600 13px/1.15 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif}
 nav button.on{background:var(--pieno);color:#fff;border-color:var(--pieno)}
-@media (max-width:480px){nav>div{gap:4px}nav button{padding:4px 2px;font-size:clamp(10px,3.1vw,13px)}}
+@media (max-width:480px){nav>div{gap:3px}nav button{padding:4px 2px;font-size:clamp(9px,3vw,13px)}}
 .c{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:10px}
 input,select,textarea{width:100%;padding:9px;border:1px solid var(--bd);border-radius:8px;background:var(--campo);color:var(--tx);font:inherit;margin-bottom:8px}
 .r{display:flex;gap:8px}.r>*{flex:1}

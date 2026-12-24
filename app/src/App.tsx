@@ -17,7 +17,6 @@ import { TrovaClienti } from './pages/TrovaClienti';
 import { Clienti } from './pages/Clienti';
 import { Ordini } from './pages/Ordini';
 import { Prontuario } from './pages/Prontuario';
-import { Provvigioni } from './pages/Provvigioni';
 import { Vendite } from './pages/Vendite';
 import { Richieste } from './pages/Richieste';
 
@@ -141,9 +140,9 @@ export function App() {
       const admin = profilo.ruolo === 'amministratore';
       const trova: [string, string][] = admin || stato.config?.ricerca_clienti ? [['trova', 'Trova clienti']] : [];
       const T: [string, string][] = admin
-        ? [['agenda', 'Agenda'], ['cruscotto', 'Cruscotto'], ['opportunita', 'Opportunità'], ...trova, ['ordini', 'Ordini'], ['clienti', 'Clienti'], ['prontuario', 'Prontuario'], ['richieste', inAttesa ? `Richieste (${inAttesa})` : 'Richieste'], ['agenti', 'Agenti'], ['zone', 'Zone'], ['account', 'Impostazioni']]
+        ? [['agenda', 'Agenda'], ['cruscotto', 'Cruscotto'], ['opportunita', 'Opportunità'], ...trova, ['ordini', 'Ordini'], ['clienti', 'Clienti'], ['prontuario', 'Prontuario'], ['vendite', 'Vendite'], ['richieste', inAttesa ? `Richieste (${inAttesa})` : 'Richieste'], ['agenti', 'Agenti'], ['zone', 'Zone'], ['account', 'Impostazioni']]
         : profilo.ruolo === 'logistica' ? [['ordini', 'Ordini'], ['account', 'Profilo']]
-        : [['agenda', daFare ? `Agenda (${daFare})` : 'Agenda'], ['opportunita', 'Opportunità'], ...trova, ['ordini', 'Ordini'], ['clienti', 'Clienti'], ['prontuario', 'Prontuario'], ['vendite', 'Vendite'], ['provvigioni', 'Provvigioni'], ['richieste', 'Richieste'], ['miezone', 'Le mie zone'], ['account', 'Profilo']];
+        : [['agenda', daFare ? `Agenda (${daFare})` : 'Agenda'], ['opportunita', 'Opportunità'], ...trova, ['ordini', 'Ordini'], ['clienti', 'Clienti'], ['prontuario', 'Prontuario'], ['vendite', 'Vendite'], ['richieste', 'Richieste'], ['miezone', 'Le mie zone'], ['account', 'Profilo']];
       // Tutte le voci sempre in vista: su due righe quando sono tante, senza scorrere di lato.
       const meta = Math.ceil(T.length / 2);
       const righe = T.length > 5 ? [T.slice(0, meta), T.slice(meta)] : [T];
@@ -168,7 +167,6 @@ export function App() {
           {corrente === 'clienti' && <Clienti profilo={profilo} onOrdine={apriOrdine} />}
           {corrente === 'prontuario' && <Prontuario admin={admin} />}
           {corrente === 'vendite' && <Vendite profilo={profilo} onOrdine={apriOrdine} />}
-          {corrente === 'provvigioni' && <Provvigioni admin={false} onOrdine={apriOrdine} />}
           {corrente === 'richieste' && <Richieste profilo={profilo} onDecisa={contaRichieste} onOrdine={apriOrdine} />}
           {corrente === 'agenti' && <Agenti profilo={profilo} onProfilo={() => carica(session)} onOrdine={apriOrdine} />}
           {corrente === 'zone' && <Zone />}
