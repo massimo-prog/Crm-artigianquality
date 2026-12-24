@@ -11,7 +11,7 @@ import { RegistraAzione, Storico } from '../lib/RegistraAzione';
 import { data, giornoVicino, luogo } from '../lib/formato';
 import type { Azione, ClienteElenco, Messaggio, Profilo } from '../lib/tipi';
 
-/** Un cliente acquisito: contatto, prossimo passo, registrazione delle azioni e storico. */
+/** Un cliente acquisito: contatto, registrazione delle azioni, prossimo passo e storico. */
 export function SchedaCliente({ id, profilo, onOrdine, onIndietro }: {
   id: number;
   profilo: Profilo;
@@ -81,17 +81,20 @@ export function SchedaCliente({ id, profilo, onOrdine, onIndietro }: {
         <button className="b" style={{ marginTop: 8 }} disabled={attesa} onClick={nuovoOrdine}>Nuovo ordine</button>
       </div>
 
+      <RegistraAzione passoIl={c.passo_il} attesa={attesa} onSalva={(a, ok) => esegui('registra_azione_cliente', { p_cliente: id, ...a }, ok)} />
+
       <div className="c">
         <b>Prossimo passo</b>
+        {!c.passo_il && <div className="m">Lo ritrovi in Agenda nel giorno che scegli.</div>}
         <ProssimoPasso
           p={c}
+          aperto
           attesa={attesa}
           onSalva={(p) => esegui('promemoria_cliente', { p_cliente: id, p_quando: p.quando, p_testo: p.testo }, `Prossimo passo fissato: ${giornoVicino(p.quando)}.`)}
           onTogli={() => esegui('togli_promemoria', { p_id: c.promemoria_id }, 'Prossimo passo tolto.')}
         />
       </div>
 
-      <RegistraAzione passoIl={c.passo_il} attesa={attesa} onSalva={(a, ok) => esegui('registra_azione_cliente', { p_cliente: id, ...a }, ok)} />
       <CampioniScheda cliente={id} attesa={attesa} esegui={esegui} />
       <ProdottiCliente id={id} />
       <Storico azioni={azioni} />
