@@ -5,23 +5,28 @@ import { Msg } from '../lib/Msg';
 import { CampioniScheda } from '../lib/Campioni';
 import { Chiama } from '../lib/Chiama';
 import { DatiCliente, Ritardo } from '../lib/DatiCliente';
+import { ModificaCliente } from '../lib/ModificaCliente';
 import { ProdottiCliente } from '../lib/ProdottiCliente';
 import { ProssimoPasso } from '../lib/ProssimoPasso';
 import { RegistraAzione, Storico } from '../lib/RegistraAzione';
-import { data, giornoVicino, luogo } from '../lib/formato';
+import { data, giornoVicino, luogo, perc } from '../lib/formato';
+import { usaAgenti } from '../lib/usaAgenti';
 import type { Azione, ClienteElenco, Messaggio, Profilo } from '../lib/tipi';
 
-/** Un cliente acquisito: contatto, registrazione delle azioni, prossimo passo e storico. */
+/** Un cliente acquisito: dati, nuovo ordine e modifica, registrazione delle azioni, prossimo passo e storico. */
 export function SchedaCliente({ id, profilo, onOrdine, onIndietro }: {
   id: number;
   profilo: Profilo;
   onOrdine: (id: number) => void;
   onIndietro: (m?: Messaggio) => void;
 }) {
+  const admin = profilo.ruolo === 'amministratore';
+  const agenti = usaAgenti(admin);
   const [c, setC] = useState<ClienteElenco | null>(null);
   const [azioni, setAzioni] = useState<Azione[]>([]);
   const [msg, setMsg] = useState<Messaggio | null>(null);
   const [attesa, setAttesa] = useState(false);
+  const [modifica, setModifica] = useState(false);
 
   const carica = useCallback(async () => {
     const [r, a] = await Promise.all([
@@ -60,6 +65,11 @@ export function SchedaCliente({ id, profilo, onOrdine, onIndietro }: {
     onOrdine(ordine as number);
   }
 
+  function togliSconto() {
+    if (!window.confirm(`Togliere lo sconto approvato a ${c!.ragione_sociale}? Le righe già scritte nelle bozze lo conservano.`)) return;
+    esegui('togli_sconto_cliente', { p_cliente: id }, `Sconto tolto a ${c!.ragione_sociale}.`);
+  }
+
   const indietro = <button className="b sec auto" style={{ marginBottom: 10 }} onClick={() => onIndietro()}>‹ Indietro</button>;
   if (!c) return <>{indietro}<Msg m={msg} />{!msg && <p className="m">Caricamento…</p>}</>;
 
@@ -70,15 +80,31 @@ export function SchedaCliente({ id, profilo, onOrdine, onIndietro }: {
       <div className="c">
         <div className="row"><span className="tot">{c.ragione_sociale}</span><span className="chip st-vinta">Cliente</span></div>
         <div className="m">Partita IVA {c.partita_iva} · cliente dal {data(c.acquisito_il)}</div>
-        {profilo.ruolo === 'amministratore' && c.agente_nome && <div className="m">Agente: {c.agente_nome}</div>}
+        {admin && c.agente_nome && <div className="m">Agente: {c.agente_nome}</div>}
         {c.referente && <div className="m">Riferimento: {c.referente}</div>}
         {[...c.sedi_cliente].sort((a, b) => Number(b.principale) - Number(a.principale) || a.id - b.id).map((s) => (
           <div className="m" key={s.id}>{c.sedi_cliente.length > 1 && `${s.nome}: `}{luogo(s)}</div>
         ))}
+        {c.sconto_max != null && (
+          <div className="chips">
+            <span className="chip">Sconto approvato fino al {perc(c.sconto_max)}</span>
+            {admin && <button className="chip off" disabled={attesa} onClick={togliSconto}>Togli</button>}
+          </div>
+        )}
         <DatiCliente c={c} />
         {c.da_risentire && <Ritardo c={c} />}
         <Chiama telefono={c.telefono} />
-        <button className="b" style={{ marginTop: 8 }} disabled={attesa} onClick={nuovoOrdine}>Nuovo ordine</button>
+        <div className="r" style={{ marginTop: 8 }}>
+          <button className="b" disabled={attesa} onClick={nuovoOrdine}>Nuovo ordine</button>
+          <button className="b sec" aria-expanded={modifica} onClick={() => setModifica(!modifica)}>Modifica</button>
+        </div>
+        {modifica && (
+          <ModificaCliente c={c} admin={admin} agenti={agenti} attesa={attesa} esegui={async (fn, args, ok) => {
+            const fatto = await esegui(fn, args, ok);
+            if (fatto) setModifica(false);
+            return fatto;
+          }} />
+        )}
       </div>
 
       <RegistraAzione passoIl={c.passo_il} attesa={attesa} onSalva={(a, ok) => esegui('registra_azione_cliente', { p_cliente: id, ...a }, ok)} />
@@ -88,7 +114,6 @@ export function SchedaCliente({ id, profilo, onOrdine, onIndietro }: {
         {!c.passo_il && <div className="m">Lo ritrovi in Agenda nel giorno che scegli.</div>}
         <ProssimoPasso
           p={c}
-          aperto
           attesa={attesa}
           onSalva={(p) => esegui('promemoria_cliente', { p_cliente: id, p_quando: p.quando, p_testo: p.testo }, `Prossimo passo fissato: ${giornoVicino(p.quando)}.`)}
           onTogli={() => esegui('togli_promemoria', { p_id: c.promemoria_id }, 'Prossimo passo tolto.')}

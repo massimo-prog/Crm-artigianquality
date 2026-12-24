@@ -64,19 +64,19 @@ clienti, ordini e provvigioni sul fatturato emesso. Supabase (regione UE) + web 
 - **Listino**: 9 prodotti in 3 formati (la specifica ne prevedeva 7), prezzi al kg senza IVA. Si cambia da Ordini > Listino.
 - **Si ordina a pezzi**: peso e imponibile sono stimati (pezzi × peso del formato × prezzo × sconto); il peso esatto è in fattura.
   Il prezzo si copia sulla riga, quindi un cambio di listino non tocca gli ordini esistenti.
-- **Stati**: `bozza` → `inviato` → `fatturato` (`spedito` resta solo per gli ordini segnati prima della logistica). La bozza nasce da un'opportunità vinta o da Clienti > Nuovo ordine.
+- **Stati**: `bozza` → `inviato` → `fatturato` (`spedito` resta solo per gli ordini segnati prima della logistica). La bozza nasce da un'opportunità vinta o dalla scheda del cliente > Nuovo ordine.
 - **Note per prodotto**: ogni riga ha una nota di preparazione, che arriva nell'email all'ufficio ordini.
 - **Invio**: la funzione `invia-ordine` manda l'email con Brevo, agente in copia. L'ordine diventa `inviato` solo se
   Brevo accetta l'email; da lì il database rifiuta ogni modifica finché l'amministratore non lo riapre.
 - **Sconti oltre il tetto** (15%, in Impostazioni): l'invio è bloccato finché l'amministratore non approva la richiesta.
 - **Sconto maggiore per un cliente** (`clienti.sconto_max`): se l'amministratore lo approva, gli ordini di quel cliente fino a
-  quella percentuale non chiedono altro. Resta al cliente se cambia agente; l'amministratore lo toglie da Clienti.
+  quella percentuale non chiedono altro. Resta al cliente se cambia agente; l'amministratore lo toglie dalla scheda del cliente.
 - Regole e permessi: `supabase/migrations/20261222190000_fase3_ordini.sql` e `20261223170000_richieste_di_ogni_genere.sql`.
 
 ## Clienti e lavoro degli agenti
 
 - **Scheda cliente**: ultimo ordine, ordine medio e tempo medio di riacquisto (dal secondo ordine). L'elenco si ordina e si
-  filtra per ognuno (vista `clienti_elenco`). Chi segue il cliente ne corregge i dati (`modifica_cliente`).
+  filtra per ognuno (vista `clienti_elenco`), e toccando un cliente si apre la sua scheda. Da lì, con Modifica, chi segue il cliente ne corregge i dati (`modifica_cliente`).
 - **Quali ordini contano**: solo quelli inviati, con la data del primo invio. Un ordine riaperto non conta finché non riparte.
   Più ordini nello stesso giorno valgono come un solo acquisto per il tempo di riacquisto. Importi stimati, senza IVA.
 - **Telefonate e visite** (`azioni.cliente_id`, `registra_azione_cliente`): come sulle opportunità, con nota obbligatoria e senza
@@ -89,7 +89,7 @@ clienti, ordini e provvigioni sul fatturato emesso. Supabase (regione UE) + web 
 ## Agenda e clienti da risentire
 
 - **Prossimo passo** (`promemoria`): uno solo per opportunità assegnata o cliente, con data e cosa fare. Si fissa dalla
-  scheda, nella sezione dopo "Registra un'azione", o da Clienti. Si vede nell'app: non partono email né notifiche.
+  scheda, nella sezione dopo "Registra un'azione". Si vede nell'app: non partono email né notifiche.
 - **Si chiude da solo** con un'azione registrata, o un ordine inviato, dal suo giorno in poi, e quando l'opportunità è vinta,
   persa o torna libera. Se cambia l'agente, passa al nuovo.
 - **Clienti da risentire** (`clienti_elenco.da_risentire`): dall'ultimo ordine è passato il tempo medio di riacquisto più un
