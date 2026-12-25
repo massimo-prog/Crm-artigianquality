@@ -99,3 +99,70 @@ test('la correzione sugli estratti vegetali aggiorna le bozze ma non le schede t
   await t.sql(file);
   assert.match((await elenco(admin)).find((s) => s.titolo === 'I nitriti fanno male?').risposta, /senza nitriti e nitrati aggiunti/);
 });
+
+test('le schede dal manuale: nuove in bozza, correzioni solo sui testi originali', async () => {
+  const leggi = (n) => readFileSync(new URL(`../../supabase/migrations/${n}.sql`, import.meta.url), 'utf8');
+  const manuale = leggi('20261225110000_prontuario_manuale');
+  const trova = async (titolo) => (await elenco(admin)).find((s) => s.titolo === titolo);
+  const daCapo = async () => {
+    await t.sql('delete from prontuario');
+    await t.sql(readFileSync(migrazione, 'utf8'));
+    await t.sql(leggi('20261223220000_prontuario_estratti'));
+  };
+
+  // Caso normale: le schede pronte sono già pubblicate.
+  await daCapo();
+  await t.come(admin, 'select pubblica_prontuario()');
+  await t.sql(manuale);
+  const assaggio = await trova('Come farla assaggiare');
+  assert.ok(assaggio.pubblicata);
+  assert.match(assaggio.approfondimento, /annusare/);
+  assert.doesNotMatch((await trova('Classica: che cosa la rende diversa')).da_verificare, /2021/);
+  assert.match((await trova('È meno rosa delle altre')).risposta, /tenue/);
+  assert.match((await trova('Mortadella Bologna IGP, in generale')).approfondimento, /venire i suini$/);
+  const prima = await elenco(admin);
+  await t.sql(manuale);
+  assert.deepEqual(await elenco(admin), prima);
+
+  // Le correzioni fatte a mano restano.
+  await daCapo();
+  const a = await trova('Come farla assaggiare');
+  await salva(admin, a.id, { ...a, approfondimento: 'Mio' });
+  await t.sql(manuale);
+  assert.equal((await trova('Come farla assaggiare')).approfondimento, 'Mio');
+});
+
+test('le schede nuove del manuale nascono in bozza e, se tolte, non tornano', async () => {
+  const manuale = readFileSync(new URL('../../supabase/migrations/20261225110000_prontuario_manuale.sql', import.meta.url), 'utf8');
+  const u = await creaDatabase();
+  try {
+    const capo = await u.creaUtente({ nome: 'Titolare', ruolo: 'amministratore' });
+    const nuova = async () => (await u.sql(`select * from prontuario where titolo = 'Quanto ci guadagno?'`)).rows[0];
+    const s = await nuova();
+    assert.equal(s.pubblicata, false);
+    assert.equal(s.da_verificare, null);
+    await u.come(capo, 'select togli_scheda_prontuario($1)', [s.id]);
+    await u.sql(manuale);
+    assert.equal(await nuova(), undefined);
+  } finally {
+    await u.chiudi();
+  }
+});
+
+test('i cinque confronti nuovi nascono in bozza, pronti da pubblicare, e non si duplicano', async () => {
+  const file = readFileSync(new URL('../../supabase/migrations/20261225160000_prontuario_confronti.sql', import.meta.url), 'utf8');
+  const u = await creaDatabase();
+  try {
+    const capo = await u.creaUtente({ nome: 'Titolare', ruolo: 'amministratore' });
+    const nuove = async () =>
+      (await u.sql(`select * from prontuario where titolo ~ 'Zivieri|Franceschini|Alcisa|BBS|Capitelli' order by id`)).rows;
+    const prima = await nuove();
+    assert.equal(prima.length, 5);
+    assert.ok(prima.every((s) => s.sezione === 'confronti' && !s.pubblicata && s.da_verificare === null && s.fonti));
+    await u.come(capo, 'select togli_scheda_prontuario($1)', [prima[0].id]);
+    await u.sql(file);
+    assert.deepEqual(await nuove(), prima.slice(1));
+  } finally {
+    await u.chiudi();
+  }
+});
