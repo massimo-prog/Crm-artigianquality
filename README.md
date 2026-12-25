@@ -150,6 +150,8 @@ clienti, ordini e provvigioni sul fatturato emesso. Supabase (regione UE) + web 
 - **Domande nuove**: l'agente le invia dalla pagina e arrivano in Richieste.
 - **Classica e Sette Chiese**: nessun nitrito o nitrato aggiunto, ma estratti di spinacio e rosmarino come antiossidanti. Lo spinacio ha
   nitrati in natura, quindi la dicitura è "senza nitriti e nitrati aggiunti". Correzione in `20261223220000_prontuario_estratti.sql`.
+- **Dal manuale di vendita** (25/12/2026): cinque schede nuove e alcune correzioni, in `20261225110000_prontuario_manuale.sql`. Sono rimaste
+  fuori le frasi che contraddicono il catalogo e i giudizi su altri produttori.
 - Regole e permessi: `supabase/migrations/20261223210000_prontuario.sql`.
 
 ## Ricerca di nuovi clienti
