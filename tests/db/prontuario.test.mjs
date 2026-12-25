@@ -148,3 +148,21 @@ test('le schede nuove del manuale nascono in bozza e, se tolte, non tornano', as
     await u.chiudi();
   }
 });
+
+test('i cinque confronti nuovi nascono in bozza, pronti da pubblicare, e non si duplicano', async () => {
+  const file = readFileSync(new URL('../../supabase/migrations/20261225160000_prontuario_confronti.sql', import.meta.url), 'utf8');
+  const u = await creaDatabase();
+  try {
+    const capo = await u.creaUtente({ nome: 'Titolare', ruolo: 'amministratore' });
+    const nuove = async () =>
+      (await u.sql(`select * from prontuario where titolo ~ 'Zivieri|Franceschini|Alcisa|BBS|Capitelli' order by id`)).rows;
+    const prima = await nuove();
+    assert.equal(prima.length, 5);
+    assert.ok(prima.every((s) => s.sezione === 'confronti' && !s.pubblicata && s.da_verificare === null && s.fonti));
+    await u.come(capo, 'select togli_scheda_prontuario($1)', [prima[0].id]);
+    await u.sql(file);
+    assert.deepEqual(await nuove(), prima.slice(1));
+  } finally {
+    await u.chiudi();
+  }
+});
