@@ -11,6 +11,8 @@ import {
   candidati, CERCABILI, daContattare, datiCandidato, distanza, linkMappa, linkNavigatore, linkSito, nomeDistanza, NOMI_ESITO,
   perDistanza, scaricaProvincia, type Candidato, type Esito, type Posizione,
 } from '../lib/candidati';
+import { CercaGoogle } from './CercaGoogle';
+import { usaMieZone } from '../lib/usaMieZone';
 import { usaPosizione } from '../lib/usaPosizione';
 import type { Config, Messaggio, Profilo } from '../lib/tipi';
 
@@ -28,14 +30,23 @@ interface Aggiunte {
   saltate: { nome: string; motivo: string }[];
 }
 
-/** Ricerca di nuovi clienti: negozi presi da OpenStreetMap, da trasformare in opportunità. */
+/** Ricerca di nuovi clienti: su Google Maps, aggiungendo a mano, oppure nell'elenco preso da OpenStreetMap. */
 export function TrovaClienti({ profilo, config, onConfig }: { profilo: Profilo; config: Config | null; onConfig: () => void }) {
   const admin = profilo.ruolo === 'amministratore';
   const accesa = config?.ricerca_clienti === true;
+  const [elenco, setElenco] = useState(false);
   return (
     <>
       {admin && <Interruttore accesa={accesa} onCambiata={onConfig} />}
-      {accesa && <Ricerca profilo={profilo} admin={admin} />}
+      {accesa && (
+        <>
+          <div className="seg" role="group" aria-label="Dove cercare">
+            <button className={elenco ? '' : 'on'} aria-pressed={!elenco} onClick={() => setElenco(false)}>Google Maps</button>
+            <button className={elenco ? 'on' : ''} aria-pressed={elenco} onClick={() => setElenco(true)}>Elenco OpenStreetMap</button>
+          </div>
+          {elenco ? <Ricerca profilo={profilo} admin={admin} /> : <CercaGoogle profilo={profilo} admin={admin} />}
+        </>
+      )}
     </>
   );
 }
@@ -86,7 +97,7 @@ function Interruttore({ accesa, onCambiata }: { accesa: boolean; onCambiata: () 
 function Ricerca({ profilo, admin }: { profilo: Profilo; admin: boolean }) {
   const { comuni, errore } = usaComuni();
   const agenti = usaAgenti(admin);
-  const [mie, setMie] = useState<string[] | null>(null);
+  const { mie, errore: erroreZone } = usaMieZone(profilo.id, !admin);
   const [zona, setZona] = useState('');
   const [testo, setTesto] = useState('');
   const [citta, setCitta] = useState<Comune | null>(null);
@@ -104,14 +115,6 @@ function Ricerca({ profilo, admin }: { profilo: Profilo; admin: boolean }) {
   const [aggiunte, setAggiunte] = useState<Aggiunte | null>(null);
   const giro = useRef(0);
   const { qui, cerca: cercaQui, spegni, inCorso, errore: errorePosizione } = usaPosizione();
-
-  useEffect(() => {
-    if (admin) return;
-    sb().from('zone_cap').select('cap').eq('agente_id', profilo.id).order('cap').then(({ data, error }) => {
-      if (error) return setMsg({ e: true, t: testoErrore(error) });
-      setMie((data as { cap: string }[]).map((z) => z.cap));
-    });
-  }, [admin, profilo.id]);
 
   const province = useMemo(() => [...new Set(comuni?.elenco.map((c) => c.prov))].sort(), [comuni]);
 
@@ -253,7 +256,7 @@ function Ricerca({ profilo, admin }: { profilo: Profilo; admin: boolean }) {
         </label>
         {errorePosizione && <div className="tag">{errorePosizione}</div>}
       </div>
-      <Msg m={msg} />
+      <Msg m={erroreZone ?? msg} />
       {aggiunte && (
         <div className="msg ok" role="status">
           <b>{aggiunte.inserite === 1 ? '1 opportunità aggiunta' : `${aggiunte.inserite} opportunità aggiunte`}</b>
