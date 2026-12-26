@@ -165,10 +165,12 @@ test('gli otto confronti nuovi nascono in bozza e non si duplicano', async () =>
     await u.sql(file);
     assert.deepEqual(await nuove(), prima.slice(1));
 
-    // Dopo la prima versione del file, che aveva una nota sulla Pavanese.
+    // Dopo la prima versione del file: nota sulla Pavanese e altre avvertenze per Pedrazzoli.
     await u.sql(`update prontuario set da_verificare = 'Online non ho trovato una mortadella Savigni venduta come biologica' where titolo ~ 'Savigni'`);
+    await u.sql(`update prontuario set evita = 'Usare come differenza il biologico, il glutine, il latte, i polifosfati o la carne italiana: siamo alla pari o lo dichiarano anche loro.' where titolo ~ 'Pedrazzoli'`);
     await u.sql(file);
     assert.ok((await nuove()).every((s) => s.da_verificare === null));
+    assert.match((await nuove()).find((s) => /Pedrazzoli/.test(s.titolo)).evita, /l'origine della carne/);
   } finally {
     await u.chiudi();
   }

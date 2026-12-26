@@ -46,10 +46,10 @@ Dove siamo più forti:
 • fatta a Bologna, da chi fa solo mortadelle e salame rosa
 Un articolo del 2012 parla di vescica, spalla, prosciutto e trippa per la loro mortadella biologica: è vecchio, e la trippa oggi non è in etichetta. Non usarlo.
 Proponi: Sette Chiese.$t$,
-$t$Usare come differenza il biologico, il glutine, il latte, i polifosfati o la carne italiana: siamo alla pari o lo dichiarano anche loro.
+$t$Usare come differenza la qualità o l'origine della carne, il biologico, il glutine, il latte o i polifosfati: qui non c'è differenza da far valere. Si parla solo di ricetta ed etichetta, con rispetto.
 "La loro non è un vero biologico": è certificata, e il nitrito di sodio nel biologico è ammesso.
 "Senza nitriti" e basta per la Sette Chiese: di' "aggiunti", e nomina gli estratti.
-Fidarsi del loro sito in inglese: dice "senza nitriti e nitrati" per la linea, ma la scheda della mortadella elenca il nitrito. Leggete insieme l'etichetta.$t$,
+Parlare del nitrito a memoria: il loro sito in inglese dice "senza nitriti e nitrati" per la linea, la scheda della mortadella lo elenca. Leggete insieme l'etichetta.$t$,
 $t$Bottega Pedrazzoli, mortadella biologica 100 g | https://bottegapedrazzoli.it/products/mortadella-biologica-100-g
 Bottega Pedrazzoli, con pistacchio | https://bottegapedrazzoli.it/products/mortadella-con-pistacchi-3-kg
 Spaghetti & Mandolino, intera 7 kg | https://www.spaghettiemandolino.it/p783-mortadella-bologna-igp-bio-intera-senza-pistacchi-7kg
@@ -85,6 +85,16 @@ where not exists (
 -- La prima versione di questo file aveva una nota sulla Pavanese, ora chiarita.
 update public.prontuario set da_verificare = null, aggiornata_il = clock_timestamp()
 where titolo = 'Mortadella Pavanese (Savigni)' and da_verificare like 'Online non ho trovato una mortadella Savigni%';
+
+-- La prima versione aveva due avvertenze diverse nella scheda Pedrazzoli.
+update public.prontuario set
+  evita = replace(replace(evita,
+    $t$Usare come differenza il biologico, il glutine, il latte, i polifosfati o la carne italiana: siamo alla pari o lo dichiarano anche loro.$t$,
+    $t$Usare come differenza la qualità o l'origine della carne, il biologico, il glutine, il latte o i polifosfati: qui non c'è differenza da far valere. Si parla solo di ricetta ed etichetta, con rispetto.$t$),
+    $t$Fidarsi del loro sito in inglese: dice "senza nitriti e nitrati" per la linea, ma la scheda della mortadella elenca il nitrito. Leggete insieme l'etichetta.$t$,
+    $t$Parlare del nitrito a memoria: il loro sito in inglese dice "senza nitriti e nitrati" per la linea, la scheda della mortadella lo elenca. Leggete insieme l'etichetta.$t$),
+  aggiornata_il = clock_timestamp()
+where titolo = 'Mortadella biologica PrimaVera Bio (Pedrazzoli)' and evita like '%o la carne italiana: siamo alla pari%';
 
 commit;
 
