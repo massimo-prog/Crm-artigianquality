@@ -149,17 +149,19 @@ test('le schede nuove del manuale nascono in bozza e, se tolte, non tornano', as
   }
 });
 
-test('i sei confronti nuovi nascono in bozza, pronti da pubblicare, e non si duplicano', async () => {
-  const file = ['20261225160000_prontuario_confronti', '20261226120000_prontuario_la_santo']
+test('gli otto confronti nuovi nascono in bozza e non si duplicano', async () => {
+  const file = ['20261225160000_prontuario_confronti', '20261226120000_prontuario_santo_e_bio']
     .map((n) => readFileSync(new URL(`../../supabase/migrations/${n}.sql`, import.meta.url), 'utf8')).join('\n');
   const u = await creaDatabase();
   try {
     const capo = await u.creaUtente({ nome: 'Titolare', ruolo: 'amministratore' });
     const nuove = async () =>
-      (await u.sql(`select * from prontuario where titolo ~ 'Zivieri|Franceschini|Alcisa|BBS|Capitelli|Villani' order by id`)).rows;
+      (await u.sql(`select * from prontuario where titolo ~ 'Zivieri|Franceschini|Alcisa|BBS|Capitelli|Villani|Pedrazzoli|Savigni' order by id`)).rows;
     const prima = await nuove();
-    assert.equal(prima.length, 6);
-    assert.ok(prima.every((s) => s.sezione === 'confronti' && !s.pubblicata && s.da_verificare === null && s.fonti));
+    assert.equal(prima.length, 8);
+    assert.ok(prima.every((s) => s.sezione === 'confronti' && !s.pubblicata && s.fonti));
+    // Di Savigni non è confermata la versione biologica.
+    assert.deepEqual(prima.filter((s) => s.da_verificare).map((s) => s.titolo), ['Mortadella Pavanese (Savigni)']);
     await u.come(capo, 'select togli_scheda_prontuario($1)', [prima[0].id]);
     await u.sql(file);
     assert.deepEqual(await nuove(), prima.slice(1));
