@@ -149,19 +149,28 @@ test('le schede nuove del manuale nascono in bozza e, se tolte, non tornano', as
   }
 });
 
-test('i cinque confronti nuovi nascono in bozza, pronti da pubblicare, e non si duplicano', async () => {
-  const file = readFileSync(new URL('../../supabase/migrations/20261225160000_prontuario_confronti.sql', import.meta.url), 'utf8');
+test('gli otto confronti nuovi nascono in bozza e non si duplicano', async () => {
+  const file = ['20261225160000_prontuario_confronti', '20261226120000_prontuario_santo_e_bio']
+    .map((n) => readFileSync(new URL(`../../supabase/migrations/${n}.sql`, import.meta.url), 'utf8')).join('\n');
   const u = await creaDatabase();
   try {
     const capo = await u.creaUtente({ nome: 'Titolare', ruolo: 'amministratore' });
     const nuove = async () =>
-      (await u.sql(`select * from prontuario where titolo ~ 'Zivieri|Franceschini|Alcisa|BBS|Capitelli' order by id`)).rows;
+      (await u.sql(`select * from prontuario where titolo ~ 'Zivieri|Franceschini|Alcisa|BBS|Capitelli|Villani|Pedrazzoli|Savigni' order by id`)).rows;
     const prima = await nuove();
-    assert.equal(prima.length, 5);
-    assert.ok(prima.every((s) => s.sezione === 'confronti' && !s.pubblicata && s.da_verificare === null && s.fonti));
+    assert.equal(prima.length, 8);
+    assert.ok(prima.every((s) => s.sezione === 'confronti' && !s.pubblicata && s.fonti));
+    assert.ok(prima.every((s) => s.da_verificare === null));
     await u.come(capo, 'select togli_scheda_prontuario($1)', [prima[0].id]);
     await u.sql(file);
     assert.deepEqual(await nuove(), prima.slice(1));
+
+    // Dopo la prima versione del file: nota sulla Pavanese e altre avvertenze per Pedrazzoli.
+    await u.sql(`update prontuario set da_verificare = 'Online non ho trovato una mortadella Savigni venduta come biologica' where titolo ~ 'Savigni'`);
+    await u.sql(`update prontuario set evita = 'Usare come differenza il biologico, il glutine, il latte, i polifosfati o la carne italiana: siamo alla pari o lo dichiarano anche loro.' where titolo ~ 'Pedrazzoli'`);
+    await u.sql(file);
+    assert.ok((await nuove()).every((s) => s.da_verificare === null));
+    assert.match((await nuove()).find((s) => /Pedrazzoli/.test(s.titolo)).evita, /l'origine della carne/);
   } finally {
     await u.chiudi();
   }
