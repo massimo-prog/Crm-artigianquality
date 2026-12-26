@@ -30,7 +30,7 @@ describe('ricerca di nuovi clienti', () => {
     const negozi = [a('n1', 'Bologna'), a('n2', 'Bologna', { pos: [44.6, 11.3] }), a('n3', 'Bologna', { pos: [44.5, 11.34] })];
     expect(perDistanza(negozi, [44.494, 11.343]).map((x) => x.fonte)).toEqual(['n3', 'n2', 'n1']);
     expect(distanza([44.4938, 11.3426], [45.4642, 9.19])).toBeCloseTo(201, -1); // Bologna-Milano
-    expect([0.004, 0.35, 0.97, 2.44, 38.2].map(nomeDistanza)).toEqual(['10 m', '350 m', '1 km', '2,4 km', '38 km']);
+    expect([0.004, 0.35, 0.97, 2.44, 38.2].map((x) => nomeDistanza(x).replace('\u00a0', ' '))).toEqual(['10 m', '350 m', '1 km', '2,4 km', '38 km']);
     expect(linkNavigatore([44.5, 11.34])).toBe('https://www.google.com/maps/dir/?api=1&destination=44.5,11.34');
   });
   test('si aprono solo indirizzi web', () => {

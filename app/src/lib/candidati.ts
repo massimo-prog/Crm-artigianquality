@@ -104,9 +104,9 @@ export function distanza(a: Posizione, b: Posizione): number {
   return Math.hypot(x, y) * 6371;
 }
 
-/** "350 m", "2,4 km", "38 km" */
+/** "350 m", "2,4 km", "38 km", senza andare a capo prima dell'unità. */
 export const nomeDistanza = (km: number) =>
-  km < 0.95 ? `${Math.max(10, Math.round(km * 100) * 10)} m` : `${km.toLocaleString('it-IT', { maximumFractionDigits: km < 10 ? 1 : 0 })} km`;
+  km < 0.95 ? `${Math.max(10, Math.round(km * 100) * 10)}\u00a0m` : `${km.toLocaleString('it-IT', { maximumFractionDigits: km < 10 ? 1 : 0 })}\u00a0km`;
 
 /** I più vicini per primi; quelli senza posizione in fondo. */
 export function perDistanza<T extends Attivita>(elenco: T[], da: Posizione): T[] {
