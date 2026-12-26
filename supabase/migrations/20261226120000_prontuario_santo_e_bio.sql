@@ -1,11 +1,11 @@
 -- =====================================================================
--- CRM rete commerciale Artigianquality - Prontuario: La Santo e due biologiche
+-- CRM rete commerciale Artigianquality - Prontuario: La Santo, PrimaVera Bio e Pavanese
 --
 -- La Santo (Villani), PrimaVera Bio (Pedrazzoli) e Pavanese (Savigni). Fonti
--- consultate il 26/12/2026. Nascono in bozza. Di Savigni non si trova online una
--- mortadella venduta come biologica: la scheda resta da confermare.
+-- consultate il 26/12/2026. Nascono in bozza. La Pavanese non è biologica
+-- (confermato dall'azienda il 26/12/2026).
 --
--- Aggiunge soltanto, e si può eseguire più di una volta: una scheda già
+-- Si può eseguire più di una volta, anche dopo una versione precedente: una scheda già
 -- inserita non torna, nemmeno se è stata tolta o rinominata.
 -- =====================================================================
 begin;
@@ -74,14 +74,17 @@ $t$Savigni, mini mortadella Pavanese | https://savigni.com/products/mini-mortade
 Savigni, scheda tecnica 2026 | https://cdn.shopify.com/s/files/1/0679/6777/9113/files/ST_-_mini_mortadella_pavanese_rev._01.pdf
 Savigni, scheda tecnica 2020 | https://cdn.shopify.com/s/files/1/0679/6777/9113/files/MORTADELLA_pavanese_1.pdf
 Savigni, allevamento | https://savigni.com/en/pages/produzione
-Catalogo Artigianquality 2026$t$,
-$t$Online non ho trovato una mortadella Savigni venduta come biologica: questa scheda parla della Pavanese. Se hai visto la versione BIO, copia qui gli ingredienti dall'etichetta e correggi il testo. Se invece intendevi la Pavanese, svuota la nota e pubblica.$t$)
+Catalogo Artigianquality 2026$t$, null)
 
 ) v (sezione, titolo, risposta, approfondimento, evita, fonti, da_verificare)
 where not exists (
   select 1 from public.audit_log a
   where a.tabella = 'prontuario' and a.dopo ->> 'titolo' = v.titolo
 );
+
+-- La prima versione di questo file aveva una nota sulla Pavanese, ora chiarita.
+update public.prontuario set da_verificare = null, aggiornata_il = clock_timestamp()
+where titolo = 'Mortadella Pavanese (Savigni)' and da_verificare like 'Online non ho trovato una mortadella Savigni%';
 
 commit;
 

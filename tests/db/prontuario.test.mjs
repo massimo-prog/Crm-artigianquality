@@ -160,11 +160,15 @@ test('gli otto confronti nuovi nascono in bozza e non si duplicano', async () =>
     const prima = await nuove();
     assert.equal(prima.length, 8);
     assert.ok(prima.every((s) => s.sezione === 'confronti' && !s.pubblicata && s.fonti));
-    // Di Savigni non è confermata la versione biologica.
-    assert.deepEqual(prima.filter((s) => s.da_verificare).map((s) => s.titolo), ['Mortadella Pavanese (Savigni)']);
+    assert.ok(prima.every((s) => s.da_verificare === null));
     await u.come(capo, 'select togli_scheda_prontuario($1)', [prima[0].id]);
     await u.sql(file);
     assert.deepEqual(await nuove(), prima.slice(1));
+
+    // Dopo la prima versione del file, che aveva una nota sulla Pavanese.
+    await u.sql(`update prontuario set da_verificare = 'Online non ho trovato una mortadella Savigni venduta come biologica' where titolo ~ 'Savigni'`);
+    await u.sql(file);
+    assert.ok((await nuove()).every((s) => s.da_verificare === null));
   } finally {
     await u.chiudi();
   }
