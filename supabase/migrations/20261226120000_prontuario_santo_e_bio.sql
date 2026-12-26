@@ -2,8 +2,8 @@
 -- CRM rete commerciale Artigianquality - Prontuario: La Santo, PrimaVera Bio e Pavanese
 --
 -- La Santo (Villani), PrimaVera Bio (Pedrazzoli) e Pavanese (Savigni). Fonti
--- consultate il 26/12/2026. Nascono in bozza. La Pavanese non è biologica
--- (confermato dall'azienda il 26/12/2026).
+-- consultate il 26/12/2026. Nascono in bozza. Il sito di Savigni mette la
+-- Pavanese nella linea "Suino nazionale", non in quella biologica.
 --
 -- Si può eseguire più di una volta, anche dopo una versione precedente: una scheda già
 -- inserita non torna, nemmeno se è stata tolta o rinominata.
