@@ -165,9 +165,14 @@ clienti, ordini e provvigioni sul fatturato emesso. Supabase (regione UE) + web 
 - **Elenco**: `app/public/attivita/`, un file per provincia, con conteggi in `riepilogo.json`. Si rigenera da GitHub >
   Actions > "Aggiorna elenco attività", al massimo una volta al mese. Il comune viene dai confini, non dall'indirizzo.
   Restano fuori i negozi senza nome e le catene. I dati sono già pubblici, © OpenStreetMap contributors (ODbL).
+- **Google Maps** (`app/src/pages/CercaGoogle.tsx`): si scelgono categoria e città, la ricerca si apre in Google Maps con un link
+  (senza chiave API) e il negozio scelto si aggiunge a mano, uno alla volta. I risultati non entrano da soli nel CRM: in Europa
+  le [condizioni di Google](https://cloud.google.com/terms/maps-platform/eea-places-api-permitted-uses) non prevedono la ricerca di nuovi clienti.
 - **Nasce spenta** (`config.ricerca_clienti`): la accende l'amministratore da Trova clienti, dopo il parere privacy.
 - **Chi cerca dove**: l'agente nelle sue zone, e l'opportunità è sua; l'amministratore ovunque, e la lascia libera o la assegna.
 - **Doppioni**: clienti e opportunità già presenti sono segnalati e non si aggiungono (`controlla_candidati`).
+- **Visite**: "Portami lì" apre il navigatore sulla posizione del negozio, e i risultati si ordinano per distanza in linea d'aria.
+  La posizione di chi cerca resta sul dispositivo.
 - **Scartate**: un agente scarta per sé; l'amministratore esclude per tutti, ad esempio chi chiede di non essere contattato.
 - Regole e permessi: `supabase/migrations/20261223160000_ricerca_clienti.sql`.
 

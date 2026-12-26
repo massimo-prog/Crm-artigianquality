@@ -8,9 +8,12 @@ import { usaComuni } from '../lib/usaComuni';
 import { usaAgenti } from '../lib/usaAgenti';
 import { giorno, luogo, maiuscola } from '../lib/formato';
 import {
-  candidati, CERCABILI, daContattare, datiCandidato, linkMappa, linkSito, NOMI_ESITO, scaricaProvincia,
-  type Candidato, type Esito,
+  candidati, CERCABILI, daContattare, datiCandidato, distanza, linkMappa, linkNavigatore, linkSito, nomeDistanza, NOMI_ESITO,
+  perDistanza, scaricaProvincia, type Candidato, type Esito, type Posizione,
 } from '../lib/candidati';
+import { CercaGoogle } from './CercaGoogle';
+import { usaMieZone } from '../lib/usaMieZone';
+import { usaPosizione } from '../lib/usaPosizione';
 import type { Config, Messaggio, Profilo } from '../lib/tipi';
 
 const PAGINA = 50;
@@ -27,14 +30,23 @@ interface Aggiunte {
   saltate: { nome: string; motivo: string }[];
 }
 
-/** Ricerca di nuovi clienti: negozi presi da OpenStreetMap, da trasformare in opportunità. */
+/** Ricerca di nuovi clienti: su Google Maps, aggiungendo a mano, oppure nell'elenco preso da OpenStreetMap. */
 export function TrovaClienti({ profilo, config, onConfig }: { profilo: Profilo; config: Config | null; onConfig: () => void }) {
   const admin = profilo.ruolo === 'amministratore';
   const accesa = config?.ricerca_clienti === true;
+  const [elenco, setElenco] = useState(false);
   return (
     <>
       {admin && <Interruttore accesa={accesa} onCambiata={onConfig} />}
-      {accesa && <Ricerca profilo={profilo} admin={admin} />}
+      {accesa && (
+        <>
+          <div className="seg" role="group" aria-label="Dove cercare">
+            <button className={elenco ? '' : 'on'} aria-pressed={!elenco} onClick={() => setElenco(false)}>Google Maps</button>
+            <button className={elenco ? 'on' : ''} aria-pressed={elenco} onClick={() => setElenco(true)}>Elenco OpenStreetMap</button>
+          </div>
+          {elenco ? <Ricerca profilo={profilo} admin={admin} /> : <CercaGoogle profilo={profilo} admin={admin} />}
+        </>
+      )}
     </>
   );
 }
@@ -85,7 +97,7 @@ function Interruttore({ accesa, onCambiata }: { accesa: boolean; onCambiata: () 
 function Ricerca({ profilo, admin }: { profilo: Profilo; admin: boolean }) {
   const { comuni, errore } = usaComuni();
   const agenti = usaAgenti(admin);
-  const [mie, setMie] = useState<string[] | null>(null);
+  const { mie, errore: erroreZone } = usaMieZone(profilo.id, !admin);
   const [zona, setZona] = useState('');
   const [testo, setTesto] = useState('');
   const [citta, setCitta] = useState<Comune | null>(null);
@@ -102,14 +114,7 @@ function Ricerca({ profilo, admin }: { profilo: Profilo; admin: boolean }) {
   const [msg, setMsg] = useState<Messaggio | null>(null);
   const [aggiunte, setAggiunte] = useState<Aggiunte | null>(null);
   const giro = useRef(0);
-
-  useEffect(() => {
-    if (admin) return;
-    sb().from('zone_cap').select('cap').eq('agente_id', profilo.id).order('cap').then(({ data, error }) => {
-      if (error) return setMsg({ e: true, t: testoErrore(error) });
-      setMie((data as { cap: string }[]).map((z) => z.cap));
-    });
-  }, [admin, profilo.id]);
+  const { qui, cerca: cercaQui, spegni, inCorso, errore: errorePosizione } = usaPosizione();
 
   const province = useMemo(() => [...new Set(comuni?.elenco.map((c) => c.prov))].sort(), [comuni]);
 
@@ -157,10 +162,10 @@ function Ricerca({ profilo, admin }: { profilo: Profilo; admin: boolean }) {
     })();
   }, [dove, comuni, controlla]);
 
-  const filtrate = useMemo(
-    () => (ris?.righe ?? []).filter((c) => (!categoria || c.tipologia === categoria) && (!conTelefono || c.telefono)),
-    [ris, categoria, conTelefono],
-  );
+  const filtrate = useMemo(() => {
+    const f = (ris?.righe ?? []).filter((c) => (!categoria || c.tipologia === categoria) && (!conTelefono || c.telefono));
+    return qui ? perDistanza(f, qui) : f;
+  }, [ris, categoria, conTelefono, qui]);
   const nuove = filtrate.filter((c) => daContattare(esiti[c.fonte]));
   const note = filtrate.filter((c) => !daContattare(esiti[c.fonte]));
   const elenco = mostraNote ? note : nuove;
@@ -245,8 +250,13 @@ function Ricerca({ profilo, admin }: { profilo: Profilo; admin: boolean }) {
           <input type="checkbox" checked={conTelefono} onChange={(e) => cambiaFiltro(() => setConTelefono(e.target.checked))} />
           Solo con il telefono
         </label>
+        <label className="spunta">
+          <input type="checkbox" checked={!!qui || inCorso} onChange={(e) => cambiaFiltro(e.target.checked ? cercaQui : spegni)} />
+          {inCorso ? 'Cerco la tua posizione…' : 'Prima i più vicini a me'}
+        </label>
+        {errorePosizione && <div className="tag">{errorePosizione}</div>}
       </div>
-      <Msg m={msg} />
+      <Msg m={erroreZone ?? msg} />
       {aggiunte && (
         <div className="msg ok" role="status">
           <b>{aggiunte.inserite === 1 ? '1 opportunità aggiunta' : `${aggiunte.inserite} opportunità aggiunte`}</b>
@@ -277,7 +287,7 @@ function Ricerca({ profilo, admin }: { profilo: Profilo; admin: boolean }) {
           )}
           {visibili.map((c) => (
             <Scheda
-              key={c.fonte} c={c} esito={esiti[c.fonte]} scelta={scelte.has(c.fonte)} admin={admin}
+              key={c.fonte} c={c} esito={esiti[c.fonte]} scelta={scelte.has(c.fonte)} admin={admin} qui={qui}
               onSegna={() => segna(c.fonte)} onScarta={(si) => scarta(c, si)}
             />
           ))}
@@ -308,11 +318,12 @@ function Ricerca({ profilo, admin }: { profilo: Profilo; admin: boolean }) {
   );
 }
 
-function Scheda({ c, esito, scelta, admin, onSegna, onScarta }: {
+function Scheda({ c, esito, scelta, admin, qui, onSegna, onScarta }: {
   c: Candidato;
   esito: Esito | undefined;
   scelta: boolean;
   admin: boolean;
+  qui: Posizione | null;
   onSegna: () => void;
   onScarta: (si: boolean) => void;
 }) {
@@ -326,9 +337,10 @@ function Scheda({ c, esito, scelta, admin, onSegna, onScarta }: {
         ) : <b>{c.nome}</b>}
         <span className="chip">{maiuscola(c.tipologia)}</span>
       </div>
-      <div className="m">{luogo(c)}</div>
+      <div className="m">{luogo(c)}{qui && c.pos && <> · <b>a {nomeDistanza(distanza(qui, c.pos))}</b></>}</div>
       {esito && <div className="tag">{NOMI_ESITO[esito]}</div>}
       <div className="link">
+        {c.pos && <a href={linkNavigatore(c.pos)} target="_blank" rel="noreferrer"><b>Portami lì</b></a>}
         {c.telefono && <a href={`tel:${c.telefono.replace(/[^\d+]/g, '')}`}>{c.telefono}</a>}
         {sito && <a href={sito} target="_blank" rel="noreferrer">Sito</a>}
         <a href={linkMappa(c.fonte)} target="_blank" rel="noreferrer">Mappa</a>

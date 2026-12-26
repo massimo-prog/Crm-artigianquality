@@ -1,15 +1,15 @@
 {
-  "aggiornato": "2026-12-23",
-  "totale": 18055,
+  "aggiornato": "2026-12-25",
+  "totale": 18057,
   "con_telefono": 4133,
-  "con_indirizzo": 8136,
+  "con_indirizzo": 8135,
   "salumeria": 2174,
   "macelleria": 4755,
-  "enoteca": 3069,
-  "bottega": 8057,
+  "enoteca": 3070,
+  "bottega": 8058,
   "escluse": {
-    "senza nome": 4985,
-    "catena": 1389,
+    "senza nome": 4988,
+    "catena": 1388,
     "altro tipo": 178,
     "fuori dai comuni": 258
   },

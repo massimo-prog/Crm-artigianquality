@@ -8,8 +8,13 @@ export const ATTIVITA_VUOTA: DatiAttivita = {
   referente: '', telefono: '', email: '', note: '', volume_stimato_kg: '',
 };
 
-/** I campi di un'attività: usati per inserirla e per correggerla. */
-export function CampiAttivita({ d, cambia, admin }: { d: DatiAttivita; cambia: (d: DatiAttivita) => void; admin: boolean }) {
+/** I campi di un'attività: usati per inserirla e per correggerla. "breve" lascia solo quelli che servono per aggiungerla in fretta. */
+export function CampiAttivita({ d, cambia, admin, breve = false }: {
+  d: DatiAttivita;
+  cambia: (d: DatiAttivita) => void;
+  admin: boolean;
+  breve?: boolean;
+}) {
   const tipologie = usaTipologie();
   // Una categoria tolta dall'elenco resta scelta dove era già usata.
   const scelte = !d.tipologia || tipologie.includes(d.tipologia) ? tipologie : [d.tipologia, ...tipologie];
@@ -28,8 +33,8 @@ export function CampiAttivita({ d, cambia, admin }: { d: DatiAttivita; cambia: (
         </select>
         <input placeholder="CAP" inputMode="numeric" maxLength={5} {...campo('cap')} />
       </div>
-      {!admin && <ChiediTipologia />}
-      {admin && (
+      {!admin && !breve && <ChiediTipologia />}
+      {admin && !breve && (
         <GestisciTipologie
           tipologie={tipologie}
           onAggiunta={(t) => { cambia({ ...d, tipologia: t }); tipologieCambiate(); }}
@@ -41,16 +46,20 @@ export function CampiAttivita({ d, cambia, admin }: { d: DatiAttivita; cambia: (
         <input placeholder="Comune" {...campo('comune')} />
         <input placeholder="Prov." maxLength={2} autoCapitalize="characters" style={{ flex: '0 0 80px' }} {...campo('provincia')} />
       </div>
-      <input placeholder="Persona di riferimento" {...campo('referente')} />
-      <div className="r">
-        <input type="tel" placeholder="Telefono" {...campo('telefono')} />
-        <input type="email" placeholder="Email" {...campo('email')} />
-      </div>
-      <div className="r">
-        <input placeholder="Partita IVA (se la sai)" inputMode="numeric" {...campo('partita_iva')} />
-        <input placeholder="Volume stimato, kg al mese" inputMode="decimal" {...campo('volume_stimato_kg')} />
-      </div>
-      <textarea rows={2} placeholder="Note generali" {...campo('note')} />
+      {breve ? <input type="tel" placeholder="Telefono" {...campo('telefono')} /> : (
+        <>
+          <input placeholder="Persona di riferimento" {...campo('referente')} />
+          <div className="r">
+            <input type="tel" placeholder="Telefono" {...campo('telefono')} />
+            <input type="email" placeholder="Email" {...campo('email')} />
+          </div>
+          <div className="r">
+            <input placeholder="Partita IVA (se la sai)" inputMode="numeric" {...campo('partita_iva')} />
+            <input placeholder="Volume stimato, kg al mese" inputMode="decimal" {...campo('volume_stimato_kg')} />
+          </div>
+          <textarea rows={2} placeholder="Note generali" {...campo('note')} />
+        </>
+      )}
     </>
   );
 }

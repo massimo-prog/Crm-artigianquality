@@ -43,6 +43,9 @@ export function centro(g) {
   return [(x0 + x1) / 2, (y0 + y1) / 2];
 }
 
+/** Latitudine e longitudine, precise al metro. */
+export const posizione = ([lon, lat]) => [lat, lon].map((x) => Number(x.toFixed(5)));
+
 function riquadro(g) {
   const r = [Infinity, Infinity, -Infinity, -Infinity];
   const giro = (c) => {
@@ -170,7 +173,7 @@ async function genera(negozi, confini, data) {
     if (a && !c) senzaComune.add(a.properties.name);
     const n = leggiNegozio(t, c);
     if (typeof n === 'string') fuori[n] = (fuori[n] ?? 0) + 1;
-    else righe.get(c.prov).push({ fonte, ...n });
+    else righe.get(c.prov).push({ fonte, ...n, pos: posizione(p) });
   }
 
   const cartella = fileURLToPath(new URL('public/attivita/', radice));

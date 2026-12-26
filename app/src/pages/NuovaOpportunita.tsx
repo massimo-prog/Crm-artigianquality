@@ -9,16 +9,27 @@ import type { DatiAttivita, Messaggio, Profilo } from '../lib/tipi';
 type Esito = { esito: 'creata' | 'doppione' | 'serve_richiesta' | 'richiesta'; id?: number; messaggio?: string };
 const LIBERA = 'libera';
 
-/** Inserimento a mano. Se l'agente non può farlo da solo, diventa una richiesta all'amministratore. */
-export function NuovaOpportunita({ profilo, agenti, onCreata }: {
+/** Solo i campi toccati a mano: gli altri seguono i dati di partenza quando cambiano. */
+const modificati = (nuovi: DatiAttivita, prima: DatiAttivita, scritti: Partial<DatiAttivita>): Partial<DatiAttivita> => ({
+  ...scritti,
+  ...Object.fromEntries(Object.entries(nuovi).filter(([k, v]) => v !== prima[k as keyof DatiAttivita])),
+});
+
+/**
+ * Inserimento a mano. Se l'agente non può farlo da solo, diventa una richiesta all'amministratore.
+ * Con "rapida" il modulo è breve, resta aperto e parte dai dati già noti: serve per aggiungere più negozi di fila.
+ */
+export function NuovaOpportunita({ profilo, agenti, onCreata, rapida }: {
   profilo: Profilo;
   agenti: Profilo[];
   onCreata: (id: number | null, m: Messaggio) => void;
+  rapida?: Partial<DatiAttivita>;
 }) {
   const admin = profilo.ruolo === 'amministratore';
   const azioneVuota = (): BozzaAzione => ({ tipo: 'telefonata', quando: '', note: '' });
-  const [aperto, setAperto] = useState(false);
-  const [d, setD] = useState<DatiAttivita>(ATTIVITA_VUOTA);
+  const [aperto, setAperto] = useState(!!rapida);
+  const [scritti, setScritti] = useState<Partial<DatiAttivita>>({});
+  const d: DatiAttivita = { ...ATTIVITA_VUOTA, ...rapida, ...scritti };
   const [azione, setAzione] = useState<BozzaAzione>(azioneVuota);
   const [aChi, setAChi] = useState('');
   const [domanda, setDomanda] = useState<Esito | null>(null);
@@ -27,13 +38,13 @@ export function NuovaOpportunita({ profilo, agenti, onCreata }: {
   const [attesa, setAttesa] = useState(false);
 
   function azzera() {
-    setD(ATTIVITA_VUOTA);
+    setScritti({});
     setAzione(azioneVuota());
     setAChi('');
     setDomanda(null);
     setMotivo('');
     setMsg(null);
-    setAperto(false);
+    setAperto(!!rapida);
   }
 
   async function invia(extra: { p_conferma?: boolean; p_motivo?: string } = {}) {
@@ -57,8 +68,8 @@ export function NuovaOpportunita({ profilo, agenti, onCreata }: {
 
   return (
     <details className="c" open={aperto} onToggle={(e) => setAperto(e.currentTarget.open)}>
-      <summary><b>Nuova opportunità</b></summary>
-      <CampiAttivita admin={admin} d={d} cambia={(x) => { setD(x); setDomanda(null); }} />
+      <summary><b>{rapida ? 'Aggiungi un negozio trovato' : 'Nuova opportunità'}</b></summary>
+      <CampiAttivita admin={admin} d={d} breve={!!rapida} cambia={(x) => { setScritti(modificati(x, d, scritti)); setDomanda(null); }} />
       <label className="m">
         A chi va
         <select value={aChi} onChange={(e) => setAChi(e.target.value)}>
@@ -75,10 +86,12 @@ export function NuovaOpportunita({ profilo, agenti, onCreata }: {
           )}
         </select>
       </label>
-      <details>
-        <summary className="m">Aggiungi un contatto già avvenuto (facoltativo)</summary>
-        <CampiAzione a={azione} cambia={setAzione} />
-      </details>
+      {!rapida && (
+        <details>
+          <summary className="m">Aggiungi un contatto già avvenuto (facoltativo)</summary>
+          <CampiAzione a={azione} cambia={setAzione} />
+        </details>
+      )}
       <Msg m={msg} />
       {domanda ? (
         <div className="msg er">
