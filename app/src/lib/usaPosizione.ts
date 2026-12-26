@@ -12,7 +12,7 @@ export function usaPosizione() {
   const giro = useRef(0);
 
   const cerca = useCallback(() => {
-    if (!navigator.geolocation) return setErrore('Questo dispositivo non dà la posizione.');
+    if (!navigator.geolocation) return void setErrore('Questo dispositivo non dà la posizione.');
     const mio = ++giro.current;
     setErrore('');
     setInCorso(true);
