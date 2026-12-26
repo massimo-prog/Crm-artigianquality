@@ -14,7 +14,7 @@ clienti, ordini e provvigioni sul fatturato emesso. Supabase (regione UE) + web 
 | 3. Ordini | Listino, modulo d'ordine, invio email | Online |
 | Logistica e fatturato | Ruolo logistica, spedizione con fattura, obiettivi degli agenti | Online |
 | 4. Provvigioni | Provvigioni del mese, con le fatture che le compongono | Pronta |
-| 5. Ricerca clienti | Negozi da OpenStreetMap da trasformare in opportunità | Pronta |
+| 5. Ricerca clienti | Ricerca su Google Maps e modulo rapido per aggiungere opportunità | Pronta |
 | Clienti acquisiti | Telefonate, visite ed email con lo storico, e il prossimo passo | Pronta |
 | Agenda | Prossimo passo di opportunità e clienti, clienti da risentire, opportunità ferme | Pronta |
 | Cruscotto, vendite e campioni | Il mese in una pagina, prodotti per zona, campioni diventati ordini | Pronta |
@@ -159,21 +159,15 @@ clienti, ordini e provvigioni sul fatturato emesso. Supabase (regione UE) + web 
 
 ## Ricerca di nuovi clienti
 
-- **Fonte: OpenStreetMap** (scelta del 23/12/2026), gratuita e senza chiavi. Google Places è escluso: gli
-  [usi permessi nello Spazio economico europeo](https://cloud.google.com/terms/maps-platform/eea-places-api-permitted-uses)
-  non comprendono la ricerca di nuovi clienti. I server Overpass pubblici non sono pensati per app aziendali, quindi l'elenco si prepara prima.
-- **Elenco**: `app/public/attivita/`, un file per provincia, con conteggi in `riepilogo.json`. Si rigenera da GitHub >
-  Actions > "Aggiorna elenco attività", al massimo una volta al mese. Il comune viene dai confini, non dall'indirizzo.
-  Restano fuori i negozi senza nome e le catene. I dati sono già pubblici, © OpenStreetMap contributors (ODbL).
 - **Google Maps** (`app/src/pages/CercaGoogle.tsx`): si scelgono categoria e città, la ricerca si apre in Google Maps con un link
-  (senza chiave API) e il negozio scelto si aggiunge a mano, uno alla volta. I risultati non entrano da soli nel CRM: in Europa
-  le [condizioni di Google](https://cloud.google.com/terms/maps-platform/eea-places-api-permitted-uses) non prevedono la ricerca di nuovi clienti.
+  (senza chiave API), quindi i risultati sono sempre quelli del momento. Il negozio scelto si aggiunge a mano, uno alla volta.
+- **I risultati non entrano da soli nel CRM**: gli
+  [usi permessi da Google nello Spazio economico europeo](https://cloud.google.com/terms/maps-platform/eea-places-api-permitted-uses)
+  non comprendono la ricerca di nuovi clienti.
 - **Nasce spenta** (`config.ricerca_clienti`): la accende l'amministratore da Trova clienti, dopo il parere privacy.
-- **Chi cerca dove**: l'agente nelle sue zone, e l'opportunità è sua; l'amministratore ovunque, e la lascia libera o la assegna.
-- **Doppioni**: clienti e opportunità già presenti sono segnalati e non si aggiungono (`controlla_candidati`).
-- **Visite**: "Portami lì" apre il navigatore sulla posizione del negozio, e i risultati si ordinano per distanza in linea d'aria.
-  La posizione di chi cerca resta sul dispositivo.
-- **Scartate**: un agente scarta per sé; l'amministratore esclude per tutti, ad esempio chi chiede di non essere contattato.
+- **Chi aggiunge dove**: come per ogni opportunità inserita a mano (`inserisci_opportunita`). Doppioni segnalati; fuori zona serve l'amministratore.
+- **Elenco OpenStreetMap**: tolto il 26/12/2026 perché poco preciso. Le opportunità nate da lì restano, e nel database restano
+  le sue funzioni (`controlla_candidati`, `aggiungi_candidati`, `scarta_candidato`), che l'app non usa più.
 - Regole e permessi: `supabase/migrations/20261223160000_ricerca_clienti.sql`.
 
 Come metterla online: [docs/SETUP.md](docs/SETUP.md).
@@ -190,6 +184,5 @@ Come metterla online: [docs/SETUP.md](docs/SETUP.md).
 ```bash
 npm install && npm run test:db        # permessi e regole del database (Postgres)
 npm run test:funzioni                 # invio dell'ordine, con Brevo simulato
-npm run test:script                   # lettura dei negozi di OpenStreetMap
 cd app && npm install && npm test     # app
 ```

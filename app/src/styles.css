@@ -84,7 +84,6 @@ textarea{resize:vertical}
 .spunta input{width:20px;height:20px;flex:0 0 auto;margin:0;accent-color:var(--ac)}
 .link{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:6px;font-size:14px}
 .link a,.link button{padding:4px 0;border:0;background:none;color:var(--ac);font:inherit;text-decoration:underline}
-.barra-scelte{position:sticky;bottom:calc(8px + env(safe-area-inset-bottom,0px));box-shadow:0 2px 12px rgba(0,0,0,.18)}
 
 /* Linee di prodotto: la fascetta colorata col bordo bianco, come sulle mortadelle */
 .fascetta{display:inline-block;width:9px;height:1.15em;margin-right:9px;border-left:3px solid #fff;border-radius:1px;box-shadow:0 0 0 1px var(--bd);vertical-align:-.2em}
