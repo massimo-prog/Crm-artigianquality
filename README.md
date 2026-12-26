@@ -168,6 +168,8 @@ clienti, ordini e provvigioni sul fatturato emesso. Supabase (regione UE) + web 
 - **Nasce spenta** (`config.ricerca_clienti`): la accende l'amministratore da Trova clienti, dopo il parere privacy.
 - **Chi cerca dove**: l'agente nelle sue zone, e l'opportunità è sua; l'amministratore ovunque, e la lascia libera o la assegna.
 - **Doppioni**: clienti e opportunità già presenti sono segnalati e non si aggiungono (`controlla_candidati`).
+- **Visite**: "Portami lì" apre il navigatore sulla posizione del negozio, e i risultati si ordinano per distanza in linea d'aria.
+  La posizione di chi cerca resta sul dispositivo.
 - **Scartate**: un agente scarta per sé; l'amministratore esclude per tutti, ad esempio chi chiede di non essere contattato.
 - Regole e permessi: `supabase/migrations/20261223160000_ricerca_clienti.sql`.
 

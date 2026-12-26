@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import testo from '../dati/comuni.txt?raw';
 import { comuneEsatto, leggiComuni } from './comuni';
-import { candidati, datiCandidato, linkMappa, linkSito, type Attivita } from './candidati';
+import { candidati, datiCandidato, distanza, linkMappa, linkNavigatore, nomeDistanza, perDistanza, linkSito, type Attivita } from './candidati';
 
 const comuni = leggiComuni(testo, ['40100']);
 const bologna = comuneEsatto(comuni, 'Bologna')!;
@@ -25,6 +25,13 @@ describe('ricerca di nuovi clienti', () => {
   test('il sito finisce nelle note, la fonte resta', () => {
     const [c] = candidati('BO', [a('w9', 'Bologna', { sito: 'www.esempio.it' })], comuni, [bologna], null);
     expect(datiCandidato(c)).toMatchObject({ fonte: 'w9', cap: '40100', provincia: 'BO', note: 'Sito: www.esempio.it\nMappa: https://www.openstreetmap.org/way/9' });
+  });
+  test('i più vicini per primi, chi non ha la posizione in fondo', () => {
+    const negozi = [a('n1', 'Bologna'), a('n2', 'Bologna', { pos: [44.6, 11.3] }), a('n3', 'Bologna', { pos: [44.5, 11.34] })];
+    expect(perDistanza(negozi, [44.494, 11.343]).map((x) => x.fonte)).toEqual(['n3', 'n2', 'n1']);
+    expect(distanza([44.4938, 11.3426], [45.4642, 9.19])).toBeCloseTo(201, -1); // Bologna-Milano
+    expect([0.004, 0.35, 0.97, 2.44, 38.2].map(nomeDistanza)).toEqual(['10 m', '350 m', '1 km', '2,4 km', '38 km']);
+    expect(linkNavigatore([44.5, 11.34])).toBe('https://www.google.com/maps/dir/?api=1&destination=44.5,11.34');
   });
   test('si aprono solo indirizzi web', () => {
     expect(linkSito('www.esempio.it')).toBe('https://www.esempio.it/');

@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { centro, dentro, leggiNegozio, mappa, partitaIva, trovaComuni } from '../../scripts/aggiorna-attivita.mjs';
+import { centro, dentro, leggiNegozio, mappa, partitaIva, posizione, trovaComuni } from '../../scripts/aggiorna-attivita.mjs';
 
 const comuneDi = trovaComuni(readFileSync(new URL('../../app/src/dati/comuni.txt', import.meta.url), 'utf8'));
 const quadrato = (x, y, l = 1) => [[x, y], [x + l, y], [x + l, y + l], [x, y + l], [x, y]];
@@ -14,6 +14,7 @@ test('un punto si assegna all’area che lo contiene, buchi esclusi', () => {
   const cerca = mappa([{ nome: 'a', geometry: conBuco }, { nome: 'b', geometry: accanto }]);
   assert.deepEqual([[0.1, 0.1], [1.5, 0.5], [5.5, 5.5], [9, 9]].map((p) => cerca(p)?.nome), ['a', 'b', 'b', undefined]);
   assert.deepEqual(centro({ type: 'Polygon', coordinates: [quadrato(2, 2)] }), [2.5, 2.5]);
+  assert.deepEqual(posizione([11.3426327, 44.4938203]), [44.49382, 11.34263]); // prima la latitudine
 });
 
 test('i comuni si riconoscono anche con due lingue, e gli omonimi dalla provincia', () => {

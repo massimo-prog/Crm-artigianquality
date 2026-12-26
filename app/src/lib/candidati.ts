@@ -1,6 +1,8 @@
 import { capZona, type Comune, type Comuni } from './comuni';
 import type { DatiAttivita } from './tipi';
 
+export type Posizione = [lat: number, lon: number];
+
 /** Un negozio dell'elenco preso da OpenStreetMap (scripts/aggiorna-attivita.mjs). I campi vuoti mancano. */
 export interface Attivita {
   /** Identificativo in OpenStreetMap: n nodo, w linea, r relazione. */
@@ -14,6 +16,8 @@ export interface Attivita {
   email?: string;
   sito?: string;
   partita_iva?: string;
+  /** Latitudine e longitudine. */
+  pos?: Posizione;
 }
 
 export interface Candidato extends Attivita {
@@ -88,6 +92,27 @@ export const datiCandidato = (c: Candidato): Partial<DatiAttivita> & { fonte: st
 
 const TIPI = { n: 'node', w: 'way', r: 'relation' } as const;
 export const linkMappa = (fonte: string) => `https://www.openstreetmap.org/${TIPI[fonte[0] as keyof typeof TIPI]}/${fonte.slice(1)}`;
+
+/** Apre il navigatore: l'app di Google Maps se c'è, altrimenti il sito. Parte da dove si trova chi lo tocca. */
+export const linkNavigatore = ([lat, lon]: Posizione) => `https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}`;
+
+/** Distanza in linea d'aria, in km. */
+export function distanza(a: Posizione, b: Posizione): number {
+  const rad = Math.PI / 180;
+  const x = (b[1] - a[1]) * rad * Math.cos(((a[0] + b[0]) / 2) * rad);
+  const y = (b[0] - a[0]) * rad;
+  return Math.hypot(x, y) * 6371;
+}
+
+/** "350 m", "2,4 km", "38 km" */
+export const nomeDistanza = (km: number) =>
+  km < 0.95 ? `${Math.max(10, Math.round(km * 100) * 10)} m` : `${km.toLocaleString('it-IT', { maximumFractionDigits: km < 10 ? 1 : 0 })} km`;
+
+/** I più vicini per primi; quelli senza posizione in fondo. */
+export function perDistanza<T extends Attivita>(elenco: T[], da: Posizione): T[] {
+  const km = new Map(elenco.map((c) => [c, c.pos ? distanza(da, c.pos) : Infinity]));
+  return [...elenco].sort((a, b) => (km.get(a)! === km.get(b)! ? 0 : km.get(a)! - km.get(b)!));
+}
 
 /** Il sito scritto sulla mappa, solo se è un indirizzo web vero. */
 export function linkSito(s: string | undefined): string | null {
