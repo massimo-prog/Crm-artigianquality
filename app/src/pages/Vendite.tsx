@@ -12,7 +12,10 @@ import type { Messaggio, Profilo, VenditeProdotti, ZonaVendite } from '../lib/ti
 import { Campioni } from './Campioni';
 import { Provvigioni } from './Provvigioni';
 
-/** Vendite per prodotto, campioni e provvigioni: l'agente vede i propri, l'amministratore quelli di tutti o di un agente a scelta. */
+/**
+ * Cosa si vende: prodotti e campioni. L'agente qui trova anche le sue provvigioni;
+ * l'amministratore le vede in Agenti, insieme a fatturato e obiettivi di ciascuno.
+ */
 export function Vendite({ profilo, onOrdine }: { profilo: Profilo; onOrdine: (id: number) => void }) {
   const admin = profilo.ruolo === 'amministratore';
   const agenti = usaAgenti(admin);
@@ -22,11 +25,11 @@ export function Vendite({ profilo, onOrdine }: { profilo: Profilo; onOrdine: (id
       <div className="seg" role="group" aria-label="Vendite">
         <button className={vista === 'prodotti' ? 'on' : ''} aria-pressed={vista === 'prodotti'} onClick={() => setVista('prodotti')}>Prodotti</button>
         <button className={vista === 'campioni' ? 'on' : ''} aria-pressed={vista === 'campioni'} onClick={() => setVista('campioni')}>Campioni</button>
-        <button className={vista === 'provvigioni' ? 'on' : ''} aria-pressed={vista === 'provvigioni'} onClick={() => setVista('provvigioni')}>Provvigioni</button>
+        {!admin && <button className={vista === 'provvigioni' ? 'on' : ''} aria-pressed={vista === 'provvigioni'} onClick={() => setVista('provvigioni')}>Provvigioni</button>}
       </div>
       {vista === 'prodotti' && <VendutoPerProdotto agenti={agenti} />}
       {vista === 'campioni' && <Campioni profilo={profilo} agenti={agenti} onOrdine={onOrdine} />}
-      {vista === 'provvigioni' && <Provvigioni admin={admin} onOrdine={onOrdine} />}
+      {vista === 'provvigioni' && !admin && <Provvigioni admin={false} onOrdine={onOrdine} />}
     </>
   );
 }

@@ -8,28 +8,18 @@ import { data, euro2, giorni, giorniFa, giorniTra, kgAlMese, nomeMese, oggi, qua
 import { contaMotivi } from '../lib/motivi';
 import { usaAgenti } from '../lib/usaAgenti';
 import type { ClienteElenco, DatiCruscotto, FatturatoAgente, Messaggio, OpportunitaChiusa, Profilo } from '../lib/tipi';
-import { Campioni } from './Campioni';
 import { Barra } from './Fatturato';
 import { SchedaCliente } from './SchedaCliente';
 import { SchedaOpportunita } from './SchedaOpportunita';
-import { VendutoPerProdotto } from './Vendite';
 
-/** Solo amministratore: il mese in una pagina, le vendite per prodotto e i campioni. */
+/**
+ * Solo amministratore: come va l'azienda nel mese, in una pagina.
+ * Vendite per prodotto e campioni stanno in Vendite; fatturato per agente,
+ * obiettivi e provvigioni in Agenti.
+ */
 export function Cruscotto({ profilo, onOrdine }: { profilo: Profilo; onOrdine: (id: number) => void }) {
   const agenti = usaAgenti(true);
-  const [vista, setVista] = useState<'mese' | 'prodotti' | 'campioni'>('mese');
-  return (
-    <>
-      <div className="seg" role="group" aria-label="Cruscotto">
-        <button className={vista === 'mese' ? 'on' : ''} aria-pressed={vista === 'mese'} onClick={() => setVista('mese')}>Il mese</button>
-        <button className={vista === 'prodotti' ? 'on' : ''} aria-pressed={vista === 'prodotti'} onClick={() => setVista('prodotti')}>Vendite per prodotto</button>
-        <button className={vista === 'campioni' ? 'on' : ''} aria-pressed={vista === 'campioni'} onClick={() => setVista('campioni')}>Campioni</button>
-      </div>
-      {vista === 'mese' && <Mese profilo={profilo} agenti={agenti} onOrdine={onOrdine} />}
-      {vista === 'prodotti' && <VendutoPerProdotto agenti={agenti} />}
-      {vista === 'campioni' && <Campioni profilo={profilo} agenti={agenti} onOrdine={onOrdine} />}
-    </>
-  );
+  return <Mese profilo={profilo} agenti={agenti} onOrdine={onOrdine} />;
 }
 
 type Aperta = { tipo: 'opportunita' | 'cliente'; id: number };
@@ -104,7 +94,7 @@ function Fatturato({ f, mese }: { f: FatturatoAgente[]; mese: string }) {
       <Barra nome={`Da inizio ${mese.slice(0, 4)}`} valore={somma(f, 'anno')} obiettivo={somma(attivi, 'obiettivo_anno') || null} />
       <p className="m" style={{ margin: '8px 0 0' }}>
         Fatture senza IVA. L’obiettivo è la somma di quelli degli agenti
-        {senza > 0 && `: ${senza === 1 ? 'un agente non ne ha' : `${senza} agenti non ne hanno`} uno mensile, si imposta in Agenti > Fatturato`}.
+        {senza > 0 && `: ${senza === 1 ? 'un agente non ne ha' : `${senza} agenti non ne hanno`} uno mensile, si imposta in Agenti > Obiettivi`}.
       </p>
     </div>
   );
