@@ -108,7 +108,7 @@ clienti, ordini e provvigioni sul fatturato emesso. Supabase (regione UE) + web 
   I due importi si copiano dalla fattura, non si calcolano. La stessa funzione corregge la fattura; `annulla_spedizione` la toglie.
 - **Fatturato** (`fatturato_agenti`): somma dei valori senza IVA per data della fattura, all'agente dell'ordine.
 - **Obiettivi** (`obiettivi`): uno mensile, uguale per tutti i mesi, e uno annuo, per ogni anno. Li scrive l'amministratore in
-  Agenti > Fatturato; ogni agente vede i propri in Ordini.
+  Agenti > Obiettivi; ogni agente vede i propri in Ordini.
 - Regole e permessi: `supabase/migrations/20261223140000_logistica_e_obiettivi.sql`.
 
 ## Provvigioni
@@ -128,6 +128,8 @@ clienti, ordini e provvigioni sul fatturato emesso. Supabase (regione UE) + web 
 
 - **Cruscotto** (solo amministratore): fatturato del mese e dell'anno sull'obiettivo (somma degli agenti attivi), classifica,
   opportunità vinte e perse nel mese (`cruscotto`), clienti nuovi e clienti fermi da 30, 60, 90 o 180 giorni, a oggi.
+- **Una cosa in un posto solo** (27/12/2026): il Cruscotto è solo l'andamento dell'azienda nel mese. Vendite contiene prodotti e
+  campioni (e, per l'agente, le sue provvigioni). Agenti contiene lavoro, obiettivi, provvigioni e account di ciascun agente.
 - **Motivi delle perse**: restano testo libero, ma l'app propone i più comuni (`app/src/lib/motivi.ts`) e conta quelli; gli altri
   finiscono in "Altro motivo".
 - **Vendite per prodotto** (`vendite_prodotti`): kg e importi stimati degli ordini inviati, per provincia e comune della sede di

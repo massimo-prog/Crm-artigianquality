@@ -32,18 +32,13 @@ export function FatturatoAgenti() {
     carica();
   }, [carica]);
 
-  const somma = (k: 'mese' | 'anno') => (righe ?? []).reduce((t, r) => t + Math.round(Number(r[k]) * 100), 0) / 100;
   return (
     <>
       <SceltaMese mese={mese} onCambia={(m) => { setMsg(null); setMese(m); }} />
       <Msg m={msg} />
       {righe === null ? !msg && <p className="m">Caricamento…</p> : (
         <>
-          <div className="c">
-            <b>Tutti gli agenti</b>
-            <div className="row" style={{ marginTop: 6 }}><span className="m">{nomeMese(mese)}</span><b>{euro2(somma('mese'))}</b></div>
-            <div className="row"><span className="m">Da inizio {mese.slice(0, 4)}</span><b>{euro2(somma('anno'))}</b></div>
-          </div>
+          <p className="m" style={{ marginTop: 0 }}>Fatturato di ogni agente rispetto ai suoi obiettivi. Il totale dell’azienda e la classifica sono nel Cruscotto.</p>
           {righe.map((a) => (
             <div className="c" key={a.agente_id}>
               <div className="row"><b>{a.nome}</b>{!a.attivo && <span className="chip off">disattivato</span>}</div>

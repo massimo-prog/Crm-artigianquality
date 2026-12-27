@@ -16,7 +16,7 @@ export function Agenti({ profilo, onProfilo, onOrdine }: { profilo: Profilo; onP
     <>
       <div className="seg" role="group" aria-label="Agenti">
         <button className={vista === 'lavoro' ? 'on' : ''} aria-pressed={vista === 'lavoro'} onClick={() => setVista('lavoro')}>Lavoro</button>
-        <button className={vista === 'fatturato' ? 'on' : ''} aria-pressed={vista === 'fatturato'} onClick={() => setVista('fatturato')}>Fatturato</button>
+        <button className={vista === 'fatturato' ? 'on' : ''} aria-pressed={vista === 'fatturato'} onClick={() => setVista('fatturato')}>Obiettivi</button>
         <button className={vista === 'provvigioni' ? 'on' : ''} aria-pressed={vista === 'provvigioni'} onClick={() => setVista('provvigioni')}>Provvigioni</button>
         <button className={vista === 'account' ? 'on' : ''} aria-pressed={vista === 'account'} onClick={() => setVista('account')}>Account e aliquote</button>
       </div>
