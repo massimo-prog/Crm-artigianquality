@@ -2,9 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { sb } from '../lib/supabase';
 import { testoErrore } from '../lib/errori';
 import { Msg } from '../lib/Msg';
-import { EsitoCampione, ProdottiCampione } from '../lib/Campioni';
+import { EsitoCampione, ProdottiCampione, quantita } from '../lib/Campioni';
 import { Fascetta } from '../lib/Linea';
-import { giorno, quanti } from '../lib/formato';
+import { giorno, kg, quanti } from '../lib/formato';
+import { nomeBreve } from '../lib/linee';
 import { inizio, SceltaPeriodo, type Periodo } from '../lib/SceltaPeriodo';
 import type { Campione, Messaggio, Profilo, RiepilogoCampioni } from '../lib/tipi';
 import { SchedaCliente } from './SchedaCliente';
@@ -60,16 +61,20 @@ export function Campioni({ profilo, agenti, onOrdine }: { profilo: Profilo; agen
       ) : (
         <>
           <div className="c">
+            <div className="row"><b>Campioni dati</b><b>{kg(r.kg)}</b></div>
+            <div className="m">{quanti(r.campioni, 'campione', 'campioni')} da 0,3 kg in {quanti(r.consegne, 'consegna', 'consegne')}, a {quanti(r.attivita, 'attività', 'attività')}</div>
+          </div>
+          <div className="c">
             <b>Hanno ordinato {r.ordinato} su {r.attivita}</b>
             <div className="barra" aria-hidden="true"><span style={{ width: `${(r.ordinato / r.attivita) * 100}%` }} /></div>
-            <div className="m">{Math.round((r.ordinato / r.attivita) * 100)}% di chi ha assaggiato · {quanti(r.consegne, 'consegna', 'consegne')} di campioni</div>
+            <div className="m">{Math.round((r.ordinato / r.attivita) * 100)}% di chi ha assaggiato</div>
           </div>
           <div className="c sc">
             <b>Per prodotto</b>
             <table>
-              <thead><tr><th>Prodotto</th><th>Assaggiato da</th><th>Comprato da</th></tr></thead>
+              <thead><tr><th>Prodotto</th><th>Quantità</th><th className="acapo">Assaggiato da</th><th className="acapo">Comprato da</th></tr></thead>
               <tbody>
-                {r.prodotti.map((p) => <tr key={p.nome}><td className="acapo"><Fascetta nome={p.nome} />{p.nome}</td><td>{p.attivita}</td><td>{p.comprato}</td></tr>)}
+                {r.prodotti.map((p) => <tr key={p.nome}><td className="acapo"><Fascetta nome={p.nome} />{nomeBreve(p.nome)}</td><td>{kg(p.kg)}</td><td>{p.attivita}</td><td>{p.comprato}</td></tr>)}
               </tbody>
             </table>
           </div>
@@ -78,7 +83,7 @@ export function Campioni({ profilo, agenti, onOrdine }: { profilo: Profilo; agen
               <button className="apri" onClick={() => { setMsg(null); setAperto(c); }}>
                 <span className="row"><b>{c.nome}</b><EsitoCampione c={c} /></span>
                 <span className="m">
-                  {[giorno(c.consegnato_il), c.comune && `${c.comune}${c.provincia ? ` (${c.provincia})` : ''}`, admin && c.agente_nome].filter(Boolean).join(' · ')}
+                  {[giorno(c.consegnato_il), quantita(c.prodotti.length, c.kg), c.comune && `${c.comune}${c.provincia ? ` (${c.provincia})` : ''}`, admin && c.agente_nome].filter(Boolean).join(' · ')}
                 </span>
                 <ProdottiCampione nomi={c.prodotti} />
                 {c.note && <span className="m nota">{c.note}</span>}

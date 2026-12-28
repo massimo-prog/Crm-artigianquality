@@ -383,14 +383,19 @@ export interface Campione {
   /** Il primo ordine arrivato grazie ai campioni, se c'è. */
   ordine_id: number | null;
   ordine_il: string | null;
+  /** Quantità data in tutto, 0,3 kg per prodotto. */
+  kg: number;
 }
 
 /** Funzione campioni_riepilogo: conta le attività, non le consegne. */
 export interface RiepilogoCampioni {
   consegne: number;
+  /** Uno per ogni prodotto di ogni consegna. */
+  campioni: number;
+  kg: number;
   attivita: number;
   ordinato: number;
-  prodotti: { nome: string; attivita: number; comprato: number }[];
+  prodotti: { nome: string; attivita: number; comprato: number; kg: number }[];
 }
 
 /** Una provincia o un comune; vuoto se la sede non ce l'ha. */
