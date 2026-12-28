@@ -137,6 +137,8 @@ clienti, ordini e provvigioni sul fatturato emesso. Supabase (regione UE) + web 
 - **Cosa un cliente non ha provato** (`prodotti_cliente`): nella scheda del cliente, su tutta la sua storia.
 - **Campioni** (`campioni`, `campioni_prodotti`): si registrano dalla scheda di un'opportunità assegnata o di un cliente, per prodotto
   e non per formato. Si possono togliere; lo storico conserva entrambi i passaggi. Tabelle senza permessi diretti, solo funzioni.
+- **Quantità dei campioni** (scelta del 28/12/2026): ogni prodotto di una consegna è un campione da 0,3 kg, copiato in
+  `campioni_prodotti.peso_kg` (`20261228100000_quantita_campioni.sql`).
 - **Quando un campione è diventato ordine**: per un nuovo cliente col primo ordine inviato, qualunque prodotto contenga; per chi era
   già cliente, con un ordine che contiene un prodotto assaggiato. Si contano le attività, non le consegne.
 - Regole e permessi: `supabase/migrations/20261223200000_cruscotto_vendite_campioni.sql`.

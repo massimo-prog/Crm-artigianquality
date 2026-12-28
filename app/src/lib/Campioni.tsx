@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { sb } from './supabase';
 import { Fascetta } from './Linea';
 import { PASSO_VUOTO, SceltaPasso, type BozzaPasso } from './ProssimoPasso';
-import { giorni, giorniTra, giorno, giornoVicino, oggi } from './formato';
+import { giorni, giorniTra, giorno, giornoVicino, kg, oggi, quanti } from './formato';
 import { nomeBreve } from './linee';
 import type { Campione } from './tipi';
 
@@ -18,6 +18,9 @@ export function EsitoCampione({ c }: { c: Campione }) {
 export const ProdottiCampione = ({ nomi }: { nomi: string[] }) => (
   <span className="chips">{nomi.map((n) => <span className="chip" key={n}><Fascetta nome={n} />{nomeBreve(n)}</span>)}</span>
 );
+
+/** "2 campioni, 0,6 kg" */
+export const quantita = (n: number, peso: number) => `${quanti(n, 'campione', 'campioni')}, ${kg(peso)}`;
 
 /** Nella scheda di un'opportunità o di un cliente: i campioni dati e il modulo per registrarne altri. */
 export function CampioniScheda({ opportunita, cliente, attesa, sola, esegui }: {
@@ -49,11 +52,15 @@ export function CampioniScheda({ opportunita, cliente, attesa, sola, esegui }: {
 
   return (
     <div className="c">
-      <b>Campioni</b>
+      <div className="row">
+        <b>Campioni</b>
+        {campioni.length > 1 && <span className="m">In tutto {quantita(campioni.reduce((t, c) => t + c.prodotti.length, 0), campioni.reduce((t, c) => t + Number(c.kg), 0))}</span>}
+      </div>
       {campioni.length === 0 && <div className="m">Nessun campione registrato.</div>}
       {campioni.map((c) => (
         <div className="passo" key={c.id}>
           <div className="row"><span>{giorno(c.consegnato_il)}</span><EsitoCampione c={c} /></div>
+          <div className="m">{quantita(c.prodotti.length, c.kg)}</div>
           <ProdottiCampione nomi={c.prodotti} />
           {c.note && <div className="nota m">{c.note}</div>}
           {/* Quelli dati prima di diventare cliente restano dell'opportunità. */}

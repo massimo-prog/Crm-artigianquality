@@ -4,8 +4,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { creaDatabase } from './helpers.mjs';
 
-const migrazione = new URL('../../supabase/migrations/20261223200000_cruscotto_vendite_campioni.sql', import.meta.url);
 const CLASSICA = 'Mortadella Classica', MORA = 'Mortadella Mora Mora', ROSA = 'Salame Rosa Antica Tradizione';
+const quantita = new URL('../../supabase/migrations/20261228100000_quantita_campioni.sql', import.meta.url);
 let t, admin, rossi, verdi, logistica;
 
 before(async () => {
@@ -64,8 +64,8 @@ test('i campioni di un’opportunità diventano ordine quando il nuovo cliente o
   [c] = await elenco(rossi, { cliente: gino });
   assert.equal(c.ordine_id, o, 'vale anche se compra altro');
   assert.deepEqual(await riepilogo(rossi), {
-    consegne: 1, attivita: 1, ordinato: 1,
-    prodotti: [{ nome: MORA, attivita: 1, comprato: 0 }, { nome: ROSA, attivita: 1, comprato: 0 }],
+    consegne: 1, campioni: 2, kg: 0.6, attivita: 1, ordinato: 1,
+    prodotti: [{ nome: MORA, attivita: 1, comprato: 0, kg: 0.3 }, { nome: ROSA, attivita: 1, comprato: 0, kg: 0.3 }],
   });
   await assert.rejects(campioni(rossi, { opp: oppGino }), /ancora aperta, o sul cliente/);
 });
@@ -79,7 +79,9 @@ test('per chi è già cliente serve un ordine con un prodotto assaggiato', async
   assert.equal((await suo()).ordine_id, o);
   const r = await riepilogo(rossi);
   assert.deepEqual([r.consegne, r.attivita, r.ordinato], [2, 1, 1], 'la stessa attività conta una volta');
-  assert.deepEqual(r.prodotti.find((p) => p.nome === MORA), { nome: MORA, attivita: 1, comprato: 1 });
+  assert.deepEqual(r.prodotti.find((p) => p.nome === MORA), { nome: MORA, attivita: 1, comprato: 1, kg: 0.6 }, 'i kg contano ogni consegna');
+  assert.deepEqual([r.campioni, r.kg], [3, 0.9]);
+  assert.deepEqual((await elenco(rossi)).map((c) => Number(c.kg)), [0.3, 0.6]);
   // Un ordine riaperto non conta finché non riparte.
   await t.come(admin, 'select riapri_ordine($1)', [o]);
   assert.equal((await suo()).ordine_id, null);
@@ -181,6 +183,9 @@ test('i campioni seguono il cliente; tabelle e funzioni interne chiuse', async (
 test('migrazione ripetibile, con i campioni al loro posto', async () => {
   const conta = async () => (await t.sql('select (select count(*) from campioni) a, (select count(*) from campioni_prodotti) b')).rows[0];
   const prima = await conta();
-  await t.sql(readFileSync(migrazione, 'utf8'));
+  // Come sul database vero: la quantità arriva dopo, quando i campioni ci sono già.
+  await t.sql('alter table campioni_prodotti drop column peso_kg');
+  for (let i = 0; i < 2; i++) await t.sql(readFileSync(quantita, 'utf8'));
+  assert.equal((await t.sql('select bool_and(peso_kg = 0.3) ok from campioni_prodotti')).rows[0].ok, true);
   assert.deepEqual(await conta(), prima);
 });
