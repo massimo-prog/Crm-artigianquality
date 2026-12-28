@@ -149,16 +149,16 @@ test('le schede nuove del manuale nascono in bozza e, se tolte, non tornano', as
   }
 });
 
-test('gli otto confronti nuovi nascono in bozza e non si duplicano', async () => {
-  const file = ['20261225160000_prontuario_confronti', '20261226120000_prontuario_santo_e_bio']
+test('i nove confronti nuovi nascono in bozza e non si duplicano', async () => {
+  const file = ['20261225160000_prontuario_confronti', '20261226120000_prontuario_santo_e_bio', '20261228110000_prontuario_gloriosa']
     .map((n) => readFileSync(new URL(`../../supabase/migrations/${n}.sql`, import.meta.url), 'utf8')).join('\n');
   const u = await creaDatabase();
   try {
     const capo = await u.creaUtente({ nome: 'Titolare', ruolo: 'amministratore' });
     const nuove = async () =>
-      (await u.sql(`select * from prontuario where titolo ~ 'Zivieri|Franceschini|Alcisa|BBS|Capitelli|Villani|Pedrazzoli|Savigni' order by id`)).rows;
+      (await u.sql(`select * from prontuario where titolo ~ 'Zivieri|Franceschini|Alcisa|BBS|Capitelli|Villani|Pedrazzoli|Savigni|Negrini' order by id`)).rows;
     const prima = await nuove();
-    assert.equal(prima.length, 8);
+    assert.equal(prima.length, 9);
     assert.ok(prima.every((s) => s.sezione === 'confronti' && !s.pubblicata && s.fonti));
     assert.ok(prima.every((s) => s.da_verificare === null));
     await u.come(capo, 'select togli_scheda_prontuario($1)', [prima[0].id]);

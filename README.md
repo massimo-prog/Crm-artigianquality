@@ -157,7 +157,7 @@ clienti, ordini e provvigioni sul fatturato emesso. Supabase (regione UE) + web 
 - **Dal manuale di vendita** (25/12/2026): cinque schede nuove e alcune correzioni, in `20261225110000_prontuario_manuale.sql`. Sono rimaste
   fuori le frasi che contraddicono il catalogo e i giudizi su altri produttori.
 - **Altri confronti** (25/12/2026): Zivieri, Opera, Due Torri, Bidinelli e La Sposa, in `20261225160000_prontuario_confronti.sql`; La Santo, PrimaVera Bio e
-  Pavanese in `20261226120000_prontuario_santo_e_bio.sql`. Ogni scheda
+  Pavanese in `20261226120000_prontuario_santo_e_bio.sql`; Gloriosa in `20261228110000_prontuario_gloriosa.sql` (28/12/2026). Ogni scheda
   dice anche su quali punti il concorrente è alla pari, così l'agente non li usa come differenza.
 - Regole e permessi: `supabase/migrations/20261223210000_prontuario.sql`.
 
