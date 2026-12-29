@@ -11,16 +11,21 @@ async function carica(): Promise<Comuni> {
   return leggiComuni(testo.default, (g.data as { cap: string }[]).map((r) => r.cap));
 }
 
+/** I comuni, scaricati una volta sola; dopo un errore si riprova alla prossima richiesta. */
+export function comuniCaricati(): Promise<Comuni> {
+  caricati ??= carica().catch((e) => {
+    caricati = null;
+    throw e;
+  });
+  return caricati;
+}
+
 /** I comuni italiani con i loro CAP; null finché non sono caricati. */
 export function usaComuni(): { comuni: Comuni | null; errore: boolean } {
   const [comuni, setComuni] = useState<Comuni | null>(null);
   const [errore, setErrore] = useState(false);
   useEffect(() => {
-    caricati ??= carica();
-    caricati.then(setComuni, () => {
-      caricati = null; // si riprova alla prossima apertura
-      setErrore(true);
-    });
+    comuniCaricati().then(setComuni, () => setErrore(true));
   }, []);
   return { comuni, errore };
 }

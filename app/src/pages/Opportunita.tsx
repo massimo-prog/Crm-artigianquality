@@ -3,6 +3,7 @@ import { sb } from '../lib/supabase';
 import { testoErrore } from '../lib/errori';
 import { Msg } from '../lib/Msg';
 import { data, giornoVicino, luogo, maiuscola, oggi } from '../lib/formato';
+import { usaTipologie } from '../lib/usaTipologie';
 import { usaAgenti } from '../lib/usaAgenti';
 import { NOMI_STATO, vende, type Messaggio, type Opportunita as Opp, type Profilo } from '../lib/tipi';
 import { NuovaOpportunita } from './NuovaOpportunita';
@@ -24,6 +25,8 @@ export function Opportunita({ profilo, haSub, onOrdine }: { profilo: Profilo; ha
   const viste: [Vista, string][] = admin ? VISTE_ADMIN : haSub ? [...VISTE_AGENTE, ['sub', 'Sub-agenti']] : VISTE_AGENTE;
   const [vista, setVista] = useState<Vista>(viste[0][0]);
   const [agente, setAgente] = useState('');
+  const categorie = usaTipologie(true);
+  const [categoria, setCategoria] = useState('');
   const [cerca, setCerca] = useState('');
   const [righe, setRighe] = useState<Opp[]>([]);
   const [totale, setTotale] = useState<number | null>(null);
@@ -44,6 +47,7 @@ export function Opportunita({ profilo, haSub, onOrdine }: { profilo: Profilo; ha
     if (vista === 'vinte') q = q.eq('stato', 'vinta');
     if (vista === 'perse') q = q.eq('stato', 'persa');
     if (admin && agente && vista !== 'libere' && vista !== 'scoperte') q = q.eq('agente_id', agente);
+    if (categoria) q = q.eq('tipologia', categoria);
     const t = cerca.replace(/[^\p{L}\p{N}' ]/gu, ' ').trim();
     if (t) q = q.or(`nome.ilike.*${t}*,comune.ilike.*${t}*,cap.like.${t}*`);
     const [r, l] = await Promise.all([
@@ -55,7 +59,7 @@ export function Opportunita({ profilo, haSub, onOrdine }: { profilo: Profilo; ha
     setRighe((prima) => (da ? [...prima, ...(r.data as Opp[])] : (r.data as Opp[])));
     setTotale(r.count ?? 0);
     setLibere(l.count ?? 0);
-  }, [vista, agente, cerca, admin, profilo.id]);
+  }, [vista, agente, categoria, cerca, admin, profilo.id]);
 
   useEffect(() => {
     const attesa = setTimeout(() => carica(), cerca ? 300 : 0);
@@ -117,9 +121,13 @@ export function Opportunita({ profilo, haSub, onOrdine }: { profilo: Profilo; ha
           {agenti.map((a) => <option key={a.id} value={a.id}>{a.id === profilo.id ? `${a.nome} (io)` : a.nome}</option>)}
         </select>
       )}
+      <select aria-label="Categoria" value={categoria} onChange={(e) => setCategoria(e.target.value)}>
+        <option value="">Tutte le categorie</option>
+        {categorie.map((t) => <option key={t} value={t}>{maiuscola(t)}</option>)}
+      </select>
       <input type="search" placeholder="Cerca per nome, comune o CAP" value={cerca} onChange={(e) => setCerca(e.target.value)} />
       <Msg m={msg} />
-      <p className="m">{totale === null ? 'Caricamento…' : totale === 0 ? vuoto(vista, cerca) : totale === 1 ? '1 opportunità' : `${totale} opportunità`}</p>
+      <p className="m">{totale === null ? 'Caricamento…' : totale === 0 ? vuoto(vista, !!(cerca.trim() || categoria)) : totale === 1 ? '1 opportunità' : `${totale} opportunità`}</p>
       {righe.map((o) => (
         <div className="c" key={o.id}>
           <button className="apri" onClick={() => { setMsg(null); setAperta(o.id); }}>
@@ -150,8 +158,8 @@ export function Opportunita({ profilo, haSub, onOrdine }: { profilo: Profilo; ha
   );
 }
 
-function vuoto(v: Vista, cerca: string): string {
-  if (cerca.trim()) return 'Nessun risultato.';
+function vuoto(v: Vista, filtrate: boolean): string {
+  if (filtrate) return 'Nessun risultato.';
   if (v === 'mie') return 'Non hai opportunità aperte. Inseriscine una o prendine una tra le libere.';
   if (v === 'libere') return 'Nessuna opportunità libera in questo momento.';
   return 'Nessuna opportunità.';

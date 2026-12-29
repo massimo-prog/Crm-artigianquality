@@ -66,6 +66,10 @@ a.b{display:block;text-align:center;text-decoration:none}
 .azione{border-left:3px solid var(--ac);padding-left:10px}
 .nota{white-space:pre-wrap;overflow-wrap:anywhere}
 textarea{resize:vertical}
+.detta{margin:8px 0 14px}
+.b.ascolta{animation:ascolta 1.4s ease-in-out infinite}
+@keyframes ascolta{50%{opacity:.65}}
+@media (prefers-reduced-motion:reduce){.b.ascolta{animation:none}}
 
 /* Dati sugli ordini dei clienti e lavoro degli agenti */
 .dati{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
