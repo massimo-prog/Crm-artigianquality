@@ -100,7 +100,8 @@ clienti, ordini e provvigioni sul fatturato emesso. Supabase (regione UE) + web 
   margine di un quinto, almeno 7 giorni. Serve il secondo ordine. Un promemoria toglie il cliente dall'elenco;
   un'azione registrata lo toglie per 7 giorni.
 - **Opportunità ferme**: assegnate, senza novità da 14 giorni (si può cambiare) e senza un prossimo passo da oggi in poi.
-- **Chi vede cosa**: ogni agente i propri, col numero accanto ad Agenda; l'amministratore tutti, o un agente alla volta.
+- **Chi vede cosa**: ogni agente i propri; l'amministratore tutti, o un agente alla volta. Il numero accanto ad Agenda conta i promemoria
+  di oggi o in ritardo e i clienti da risentire: i propri per l'agente, quelli di tutti per l'amministratore.
 - Regole e permessi: `supabase/migrations/20261223180000_agenda.sql` e `20261223190000_azioni_clienti.sql`.
 
 ## Logistica, fatturato e obiettivi
