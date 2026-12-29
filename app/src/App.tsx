@@ -62,17 +62,21 @@ export function App() {
     if (adminDentro) contaRichieste();
   }, [adminDentro, tab, contaRichieste]);
 
-  // Quante cose ha da fare oggi l'agente: promemoria arrivati e clienti da risentire.
+  // Quante cose ci sono da fare oggi: promemoria arrivati e clienti da risentire.
+  // Come in Agenda, l'agente conta i propri e l'amministratore quelli di tutti.
   const agente = stato.k === 'dentro' && stato.profilo.ruolo === 'agente' ? stato.profilo.id : null;
   const contaAgenda = useCallback(async () => {
-    if (!supabase || !agente) return;
+    if (!supabase || (!agente && !adminDentro)) return;
     const conta = { count: 'exact', head: true } as const;
-    const [p, c] = await Promise.all([
-      supabase.from('promemoria_elenco').select('id', conta).eq('agente_id', agente).lte('quando', oggi()),
-      supabase.from('clienti_elenco').select('id', conta).eq('agente_id', agente).eq('da_risentire', true),
-    ]);
+    let qp = supabase.from('promemoria_elenco').select('id', conta).lte('quando', oggi());
+    let qc = supabase.from('clienti_elenco').select('id', conta).eq('da_risentire', true);
+    if (agente) {
+      qp = qp.eq('agente_id', agente);
+      qc = qc.eq('agente_id', agente);
+    }
+    const [p, c] = await Promise.all([qp, qc]);
     setDaFare((p.count ?? 0) + (c.count ?? 0));
-  }, [agente]);
+  }, [agente, adminDentro]);
   useEffect(() => {
     contaAgenda();
     // L'app installata resta aperta per giorni: al mattino il numero va rifatto.
@@ -139,10 +143,11 @@ export function App() {
       const { profilo } = stato;
       const admin = profilo.ruolo === 'amministratore';
       const trova: [string, string][] = admin || stato.config?.ricerca_clienti ? [['trova', 'Trova clienti']] : [];
+      const agenda = daFare ? `Agenda (${daFare})` : 'Agenda';
       const T: [string, string][] = admin
-        ? [['agenda', 'Agenda'], ['cruscotto', 'Cruscotto'], ['opportunita', 'Opportunità'], ...trova, ['ordini', 'Ordini'], ['clienti', 'Clienti'], ['prontuario', 'Prontuario'], ['vendite', 'Vendite'], ['richieste', inAttesa ? `Richieste (${inAttesa})` : 'Richieste'], ['agenti', 'Agenti'], ['zone', 'Zone'], ['account', 'Impostazioni']]
+        ? [['agenda', agenda], ['cruscotto', 'Cruscotto'], ['opportunita', 'Opportunità'], ...trova, ['ordini', 'Ordini'], ['clienti', 'Clienti'], ['prontuario', 'Prontuario'], ['vendite', 'Vendite'], ['richieste', inAttesa ? `Richieste (${inAttesa})` : 'Richieste'], ['agenti', 'Agenti'], ['zone', 'Zone'], ['account', 'Impostazioni']]
         : profilo.ruolo === 'logistica' ? [['ordini', 'Ordini'], ['account', 'Profilo']]
-        : [['agenda', daFare ? `Agenda (${daFare})` : 'Agenda'], ['opportunita', 'Opportunità'], ...trova, ['ordini', 'Ordini'], ['clienti', 'Clienti'], ['prontuario', 'Prontuario'], ['vendite', 'Vendite'], ['richieste', 'Richieste'], ['miezone', 'Le mie zone'], ['account', 'Profilo']];
+        : [['agenda', agenda], ['opportunita', 'Opportunità'], ...trova, ['ordini', 'Ordini'], ['clienti', 'Clienti'], ['prontuario', 'Prontuario'], ['vendite', 'Vendite'], ['richieste', 'Richieste'], ['miezone', 'Le mie zone'], ['account', 'Profilo']];
       // Tutte le voci sempre in vista: su due righe quando sono tante, senza scorrere di lato.
       const meta = Math.ceil(T.length / 2);
       const righe = T.length > 5 ? [T.slice(0, meta), T.slice(meta)] : [T];
