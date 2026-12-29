@@ -18,7 +18,7 @@ export interface Comuni {
   generici: Set<string>;
 }
 
-const parole = (s: string) =>
+export const parole = (s: string) =>
   s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
 
 // Oristano e Gorizia hanno un CAP solo, ma con le prime tre cifre di Cagliari e Trieste.

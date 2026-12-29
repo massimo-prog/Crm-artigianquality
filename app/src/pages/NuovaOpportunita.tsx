@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { sb } from '../lib/supabase';
 import { testoErrore } from '../lib/errori';
 import { Msg } from '../lib/Msg';
 import { ATTIVITA_VUOTA, CampiAttivita } from '../lib/CampiAttivita';
+import { Dettatura } from '../lib/Dettatura';
 import { CampiAzione, istante, type BozzaAzione } from '../lib/CampiAzione';
 import type { DatiAttivita, Messaggio, Profilo } from '../lib/tipi';
 
@@ -30,6 +31,8 @@ export function NuovaOpportunita({ profilo, agenti, onCreata, rapida }: {
   const [aperto, setAperto] = useState(!!rapida);
   const [scritti, setScritti] = useState<Partial<DatiAttivita>>({});
   const d: DatiAttivita = { ...ATTIVITA_VUOTA, ...rapida, ...scritti };
+  const dettati = useRef<Partial<DatiAttivita>>({});
+  const [giro, setGiro] = useState(0);
   const [azione, setAzione] = useState<BozzaAzione>(azioneVuota);
   const [aChi, setAChi] = useState('');
   const [domanda, setDomanda] = useState<Esito | null>(null);
@@ -37,7 +40,19 @@ export function NuovaOpportunita({ profilo, agenti, onCreata, rapida }: {
   const [msg, setMsg] = useState<Messaggio | null>(null);
   const [attesa, setAttesa] = useState(false);
 
+  /** I campi letti dalla frase. Correggendo la frase, spariscono quelli di prima che non ci sono più. */
+  function compila(dati: Partial<DatiAttivita>): DatiAttivita {
+    const tenuti = Object.fromEntries(Object.entries(scritti).filter(([k, v]) => v !== dettati.current[k as keyof DatiAttivita]));
+    const nuovi = { ...tenuti, ...dati };
+    dettati.current = dati;
+    setScritti(nuovi);
+    setDomanda(null);
+    return { ...ATTIVITA_VUOTA, ...rapida, ...nuovi };
+  }
+
   function azzera() {
+    dettati.current = {};
+    setGiro(giro + 1);
     setScritti({});
     setAzione(azioneVuota());
     setAChi('');
@@ -69,6 +84,7 @@ export function NuovaOpportunita({ profilo, agenti, onCreata, rapida }: {
   return (
     <details className="c" open={aperto} onToggle={(e) => setAperto(e.currentTarget.open)}>
       <summary><b>{rapida ? 'Aggiungi un negozio trovato' : 'Nuova opportunità'}</b></summary>
+      {aperto && !rapida && <Dettatura key={giro} compila={compila} />}
       <CampiAttivita admin={admin} d={d} breve={!!rapida} cambia={(x) => { setScritti(modificati(x, d, scritti)); setDomanda(null); }} />
       <label className="m">
         A chi va

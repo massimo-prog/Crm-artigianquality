@@ -52,7 +52,7 @@ function colonne(riga: Cella[]): Partial<Record<Campo | 'cognome', number>> | nu
 const cifre = (s: string, n: number) => (/^\d+$/.test(s) && s.length < n && s.length >= n - 3 ? s.padStart(n, '0') : s);
 
 /** La categoria scritta nel file, o che si capisce dal nome: "Ristoranti" e "Ristorante Da Ugo" sono "Ristorante". */
-function tipologia(s: string, categorie: string[]): string {
+export function categoriaDa(s: string, categorie: string[]): string {
   const t = semplice(s);
   const altre = categorie.filter((c) => c !== 'altro' && semplice(c)).sort((a, b) => b.length - a.length);
   const uguale = altre.find((c) => semplice(c) === t);
@@ -93,7 +93,7 @@ export function leggiRighe(tabella: Cella[][], categorie: string[] = TIPOLOGIE):
       riga: inizio + i + 1,
       dati: {
         nome: v('nome'),
-        tipologia: tipologia(v('tipologia') || v('nome'), categorie),
+        tipologia: categoriaDa(v('tipologia') || v('nome'), categorie),
         cap: cifre(v('cap'), 5),
         indirizzo: v('indirizzo'),
         comune: v('comune'),
