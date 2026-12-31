@@ -28,7 +28,8 @@ nav .casa .icona{width:20px;height:20px}
 .icona{display:block;flex:0 0 auto}
 
 /* Home: fascia rossa sopra e sotto, in mezzo i pulsanti che riempiono lo schermo */
-:root:has(.home){padding-bottom:0}
+/* Sempre su fondo bianco, anche con il tema scuro (scelta del 31/12/2026) */
+:root:has(.home){padding-bottom:0;color-scheme:light;--bg:#fff;--card:#fff;--tx:#231a1c;--bd:#e4e1e1;--ac:#832438;--pieno:#832438;--acbg:#f2efef}
 .home{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
 .pulsanti{flex:1;width:100%;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(68px,1fr);gap:10px}
 .pulsanti button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:6px;border:1px solid var(--bd);border-radius:14px;background:var(--card);color:var(--tx);font:600 17px/1.15 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif}
