@@ -40,6 +40,13 @@ clienti, ordini e provvigioni sul fatturato emesso. Supabase (regione UE) + web 
   Agenti > Gestisci > "Rendi amministratore" e resta anche agente.
 - **Storico**: `zone_storico` (chi ha avuto ogni CAP e quando) e `audit_log` (ogni modifica, non cancellabile), scritti dal database.
 
+## Schermata home
+
+- **Dopo l'accesso** (31/12/2026) si apre la home (`pages/Home.tsx`): fascia rossa con il logo, tutte le schede come pulsanti grandi,
+  fascia rossa in basso con Impostazioni. Dalle pagine si torna alla home toccando il logo o la casetta nel menu.
+  La home è sempre su fondo bianco, anche con il tema scuro.
+- **La logistica** ha solo gli ordini e quindi entra direttamente lì.
+
 ## Fase 2 in breve
 
 - **Niente trattative separate** (scelta del 22/12/2026, la specifica le prevedeva): c'è solo l'opportunità,

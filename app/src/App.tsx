@@ -4,6 +4,8 @@ import { supabase } from './lib/supabase';
 import type { Config, Profilo } from './lib/tipi';
 import { oggi } from './lib/formato';
 import logo from './logo.svg';
+import { Icona } from './lib/Icona';
+import { Home, type Voce } from './pages/Home';
 import { Login } from './pages/Login';
 import { Mfa } from './pages/Mfa';
 import { Agenti } from './pages/Agenti';
@@ -93,6 +95,11 @@ export function App() {
     });
     const { data: sub } = supabase.auth.onAuthStateChange((evento, s) => {
       setSession(s);
+      if (evento === 'SIGNED_OUT') {
+        // Al prossimo accesso si riparte dalla home.
+        setTab('');
+        setOrdine(null);
+      }
       if (evento === 'SIGNED_IN' || evento === 'SIGNED_OUT' || evento === 'MFA_CHALLENGE_VERIFIED') {
         // Fuori dal callback, come consigliato da Supabase.
         setTimeout(() => carica(s), 0);
@@ -142,24 +149,34 @@ export function App() {
     case 'dentro': {
       const { profilo } = stato;
       const admin = profilo.ruolo === 'amministratore';
-      const trova: [string, string][] = admin || stato.config?.ricerca_clienti ? [['trova', 'Trova clienti']] : [];
-      const agenda = daFare ? `Agenda (${daFare})` : 'Agenda';
-      const T: [string, string][] = admin
-        ? [['agenda', agenda], ['cruscotto', 'Cruscotto'], ['opportunita', 'Opportunità'], ...trova, ['ordini', 'Ordini'], ['clienti', 'Clienti'], ['prontuario', 'Prontuario'], ['vendite', 'Vendite'], ['richieste', inAttesa ? `Richieste (${inAttesa})` : 'Richieste'], ['agenti', 'Agenti'], ['zone', 'Zone'], ['account', 'Impostazioni']]
-        : profilo.ruolo === 'logistica' ? [['ordini', 'Ordini'], ['account', 'Profilo']]
-        : [['agenda', agenda], ['opportunita', 'Opportunità'], ...trova, ['ordini', 'Ordini'], ['clienti', 'Clienti'], ['prontuario', 'Prontuario'], ['vendite', 'Vendite'], ['richieste', 'Richieste'], ['miezone', 'Le mie zone'], ['account', 'Profilo']];
+      const trova: Voce[] = admin || stato.config?.ricerca_clienti ? [{ k: 'trova', nome: 'Trova clienti' }] : [];
+      const agenda: Voce = { k: 'agenda', nome: 'Agenda', numero: daFare };
+      const opportunita: Voce = { k: 'opportunita', nome: 'Opportunità' };
+      const ordini: Voce = { k: 'ordini', nome: 'Ordini' };
+      const impostazioni: Voce = { k: 'account', nome: 'Impostazioni' };
+      const comuni: Voce[] = [ordini, { k: 'clienti', nome: 'Clienti' }, { k: 'prontuario', nome: 'Prontuario' }, { k: 'vendite', nome: 'Vendite' }];
+      const T: Voce[] = admin
+        ? [agenda, { k: 'cruscotto', nome: 'Cruscotto' }, opportunita, ...trova, ...comuni, { k: 'richieste', nome: 'Richieste', numero: inAttesa }, { k: 'agenti', nome: 'Agenti' }, { k: 'zone', nome: 'Zone' }, impostazioni]
+        : profilo.ruolo === 'logistica' ? [ordini, impostazioni]
+        : [agenda, opportunita, ...trova, ...comuni, { k: 'richieste', nome: 'Richieste' }, { k: 'miezone', nome: 'Le mie zone' }, impostazioni];
+      const apri = (k: string) => { setOrdine(null); setTab(k); window.scrollTo(0, 0); };
+      // La logistica ha solo gli ordini: per lei la home sarebbe un tocco in più.
+      const conHome = profilo.ruolo !== 'logistica';
+      const scelta = T.find((v) => v.k === tab)?.k;
+      if (conHome && !scelta) return <Guscio home><Home voci={T} onApri={apri} /></Guscio>;
       // Tutte le voci sempre in vista: su due righe quando sono tante, senza scorrere di lato.
       const meta = Math.ceil(T.length / 2);
       const righe = T.length > 5 ? [T.slice(0, meta), T.slice(meta)] : [T];
-      const corrente = T.some((t) => t[0] === tab) ? tab : T[0][0];
+      const corrente = scelta ?? T[0].k;
       const apriOrdine = (id: number) => { setOrdine(id); setTab('ordini'); };
       return (
-        <Guscio>
+        <Guscio onHome={conHome ? () => apri('') : undefined}>
           <nav>
-            {righe.map((riga) => (
-              <div key={riga[0][0]}>
-                {riga.map(([k, n]) => (
-                  <button key={k} className={corrente === k ? 'on' : ''} onClick={() => { setOrdine(null); setTab(k); }}>{n}</button>
+            {righe.map((riga, i) => (
+              <div key={riga[0].k}>
+                {conHome && i === 0 && <button className="casa" aria-label="Home" onClick={() => apri('')}><Icona nome="home" /></button>}
+                {riga.map(({ k, nome, numero }) => (
+                  <button key={k} className={corrente === k ? 'on' : ''} onClick={() => apri(k)}>{numero ? `${nome} (${numero})` : nome}</button>
                 ))}
               </div>
             ))}
@@ -183,15 +200,20 @@ export function App() {
   }
 }
 
-function Guscio({ accesso, children }: { accesso?: boolean; children: React.ReactNode }) {
+function Guscio({ accesso, home, onHome, children }: { accesso?: boolean; home?: boolean; onHome?: () => void; children: React.ReactNode }) {
+  const marchio = <img src={logo} alt="Artigianquality, laboratorio di mortadelle" />;
+  const testata = (
+    <header className={accesso ? 'testata accesso' : 'testata'}>
+      <div className="w">
+        {onHome ? <button className="marchio" title="Torna alla home" onClick={onHome}>{marchio}</button> : marchio}
+        {!accesso && <h1>Rete commerciale</h1>}
+      </div>
+    </header>
+  );
+  if (home) return <div className="home">{testata}{children}</div>;
   return (
     <>
-      <header className={accesso ? 'testata accesso' : 'testata'}>
-        <div className="w">
-          <img src={logo} alt="Artigianquality, laboratorio di mortadelle" />
-          {!accesso && <h1>Rete commerciale</h1>}
-        </div>
-      </header>
+      {testata}
       <main className={accesso ? 'w accesso' : 'w'}>
         {accesso && <h1>Rete commerciale</h1>}
         {children}
