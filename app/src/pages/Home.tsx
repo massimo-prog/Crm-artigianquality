@@ -10,7 +10,7 @@ export function Home({ voci, onApri }: { voci: Voce[]; onApri: (k: string) => vo
       <main className="w pulsanti">
         {voci.filter((v) => v.k !== 'account').map((v) => (
           <button key={v.k} onClick={() => onApri(v.k)}>
-            <span className="tessera"><Icona nome={v.k} /></span>
+            <Icona nome={v.k} />
             <span>{v.nome}</span>
             {!!v.numero && <span className="numero">{v.numero}</span>}
           </button>

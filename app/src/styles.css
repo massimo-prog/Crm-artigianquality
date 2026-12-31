@@ -36,8 +36,7 @@ main.accesso h1{font-size:32px;text-align:center;margin:20px 0 18px}
 .pulsanti button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:6px;border:1px solid var(--bd);border-radius:14px;background:var(--card);color:var(--tx);font:600 17px/1.15 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif}
 .pulsanti button:first-child:nth-last-child(odd){grid-column:1/-1}
 .pulsanti button:active{background:var(--acbg);border-color:var(--ac)}
-.tessera{display:grid;place-items:center;width:clamp(34px,5.6vh,54px);aspect-ratio:1;border-radius:30%;background:linear-gradient(145deg,#a8405a,#832438 60%,#6d1a2c);color:#fff;box-shadow:0 2px 6px #83243840}
-.tessera .icona{width:60%;height:60%}
+.pulsanti .icona{width:clamp(32px,5.4vh,48px);height:auto;aspect-ratio:1;color:var(--ac)}
 .numero{position:absolute;top:8px;right:8px;min-width:26px;padding:4px 7px;border-radius:13px;background:var(--pieno);color:#fff;font-size:14px;line-height:18px;text-align:center}
 @media (max-height:680px){.pulsanti{gap:8px}.pulsanti button{gap:3px;padding:3px}}
 .home footer{position:sticky;bottom:0;background:#832438;padding-bottom:env(safe-area-inset-bottom,0px)}
