@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { sb } from '../lib/supabase';
 import { testoErrore } from '../lib/errori';
 import { Msg } from '../lib/Msg';
+import { usaRitorno } from '../lib/indietro';
 import { dataOra, euro2, luogo, nomeProdotto, perc } from '../lib/formato';
 import { ancheCompresi, comuneEsatto, nomeComune, nomeZona, type Comune, type Comuni } from '../lib/comuni';
 import { usaComuni } from '../lib/usaComuni';
@@ -37,6 +38,8 @@ export function Richieste({ profilo, onDecisa, onOrdine }: { profilo: Profilo; o
   useEffect(() => {
     carica();
   }, [carica]);
+
+  usaRitorno(carica);
 
   async function decidi(q: Richiesta, approva: boolean, agente: string, nota: string) {
     const { error } = await sb().rpc('decidi_richiesta', { p_id: q.id, p_approva: approva, p_agente: agente || null, p_nota: nota });

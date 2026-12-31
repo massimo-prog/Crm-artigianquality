@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { sb } from '../lib/supabase';
 import { testoErrore } from '../lib/errori';
 import { Msg } from '../lib/Msg';
+import { usaIndietro, usaRitorno } from '../lib/indietro';
 import { CampioniScheda } from '../lib/Campioni';
 import { Chiama } from '../lib/Chiama';
 import { DatiCliente, Ritardo } from '../lib/DatiCliente';
@@ -46,6 +47,9 @@ export function SchedaCliente({ id, profilo, onOrdine, onIndietro }: {
     carica();
   }, [carica]);
 
+  usaIndietro(() => onIndietro());
+  usaRitorno(carica);
+
   /** Chiama una funzione del database e ricarica la scheda. */
   async function esegui(fn: string, args: Record<string, unknown>, ok: string): Promise<boolean> {
     setAttesa(true);
@@ -70,12 +74,10 @@ export function SchedaCliente({ id, profilo, onOrdine, onIndietro }: {
     esegui('togli_sconto_cliente', { p_cliente: id }, `Sconto tolto a ${c!.ragione_sociale}.`);
   }
 
-  const indietro = <button className="b sec auto" style={{ marginBottom: 10 }} onClick={() => onIndietro()}>‹ Indietro</button>;
-  if (!c) return <>{indietro}<Msg m={msg} />{!msg && <p className="m">Caricamento…</p>}</>;
+  if (!c) return <><Msg m={msg} />{!msg && <p className="m">Caricamento…</p>}</>;
 
   return (
     <>
-      {indietro}
       <Msg m={msg} />
       <div className="c">
         <div className="row"><span className="tot">{c.ragione_sociale}</span><span className="chip st-vinta">Cliente</span></div>
