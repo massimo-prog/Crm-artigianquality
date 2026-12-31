@@ -45,7 +45,7 @@ clienti, ordini e provvigioni sul fatturato emesso. Supabase (regione UE) + web 
 - **Dopo l'accesso** (31/12/2026) si apre la home (`pages/Home.tsx`): fascia rossa con il logo, tutte le schede come pulsanti grandi,
   fascia rossa in basso con Impostazioni. Dentro una scheda non c'è menu: solo
   Indietro a sinistra (chiude l'ultima cosa aperta, poi torna alla home: `lib/indietro.ts`) e Home a destra.
-  La home è sempre su fondo bianco, anche con il tema scuro.
+  Lo sfondo segue il tema scelto in Impostazioni, come nel resto dell'app.
 - **La logistica** ha solo gli ordini e quindi entra direttamente lì; con Home trova anche Impostazioni.
 - **Un ordine aperto da un'altra scheda** le sta sopra: chiudendolo si ritrova, per esempio, il cliente da cui si era partiti.
 
