@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { sb } from '../lib/supabase';
 import { testoErrore } from '../lib/errori';
 import { Msg } from '../lib/Msg';
+import { usaIndietro, usaRitorno } from '../lib/indietro';
 import { data, giornoVicino, kgAlMese, luogo, maiuscola } from '../lib/formato';
 import { CampioniScheda } from '../lib/Campioni';
 import { componiMotivo, MOTIVI } from '../lib/motivi';
@@ -57,6 +58,9 @@ export function SchedaOpportunita({ id, profilo, agenti, avviso, onOrdine, onInd
     carica();
   }, [carica]);
 
+  usaIndietro(() => onIndietro());
+  usaRitorno(carica);
+
   /** Chiama una funzione del database e ricarica la scheda. */
   async function esegui(fn: string, args: Record<string, unknown>, ok: string): Promise<boolean> {
     setAttesa(true);
@@ -69,8 +73,7 @@ export function SchedaOpportunita({ id, profilo, agenti, avviso, onOrdine, onInd
     return true;
   }
 
-  const indietro = <button className="b sec auto" style={{ marginBottom: 10 }} onClick={() => onIndietro()}>‹ Elenco</button>;
-  if (!o) return <>{indietro}<Msg m={msg} /><p className="m">Caricamento…</p></>;
+  if (!o) return <><Msg m={msg} /><p className="m">Caricamento…</p></>;
 
   if (sulCliente && cliente !== null) {
     return <SchedaCliente id={cliente} profilo={profilo} onOrdine={onOrdine} onIndietro={(m) => { setSulCliente(false); setMsg(m ?? null); carica(); }} />;
@@ -88,7 +91,6 @@ export function SchedaOpportunita({ id, profilo, agenti, avviso, onOrdine, onInd
 
   return (
     <>
-      {indietro}
       <Msg m={msg} />
       <div className="c">
         <div className="row"><span className="tot">{o.nome}</span><span className={`chip st-${o.stato}`}>{NOMI_STATO[o.stato]}</span></div>

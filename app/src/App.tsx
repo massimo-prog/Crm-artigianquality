@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from './lib/supabase';
 import type { Config, Profilo } from './lib/tipi';
 import { oggi } from './lib/formato';
 import logo from './logo.svg';
 import { Icona } from './lib/Icona';
+import { avvisaRitorno, chiudiUltima } from './lib/indietro';
 import { Home, type Voce } from './pages/Home';
 import { Login } from './pages/Login';
 import { Mfa } from './pages/Mfa';
@@ -33,10 +34,19 @@ type Stato =
 export function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [stato, setStato] = useState<Stato>({ k: 'caricamento' });
-  const [tab, setTab] = useState<string>('');
+  const [tab, setTab] = useState<string | null>(null); // null: appena entrati, '': home
   const [ordine, setOrdine] = useState<number | null>(null);
   const [inAttesa, setInAttesa] = useState(0);
   const [daFare, setDaFare] = useState(0);
+
+  // Un ordine aperto da un'altra scheda le sta sopra: chiudendolo la si ritrova com'era, allo stesso punto.
+  const punto = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    if (ordine !== null || punto.current === null) return;
+    window.scrollTo(0, punto.current);
+    punto.current = null;
+    avvisaRitorno();
+  }, [ordine]);
 
   const carica = useCallback(async (s: Session | null) => {
     if (!supabase) return;
@@ -96,8 +106,8 @@ export function App() {
     const { data: sub } = supabase.auth.onAuthStateChange((evento, s) => {
       setSession(s);
       if (evento === 'SIGNED_OUT') {
-        // Al prossimo accesso si riparte dalla home.
-        setTab('');
+        // Al prossimo accesso si riparte da capo.
+        setTab(null);
         setOrdine(null);
       }
       if (evento === 'SIGNED_IN' || evento === 'SIGNED_OUT' || evento === 'MFA_CHALLENGE_VERIFIED') {
@@ -159,53 +169,68 @@ export function App() {
         ? [agenda, { k: 'cruscotto', nome: 'Cruscotto' }, opportunita, ...trova, ...comuni, { k: 'richieste', nome: 'Richieste', numero: inAttesa }, { k: 'agenti', nome: 'Agenti' }, { k: 'zone', nome: 'Zone' }, impostazioni]
         : profilo.ruolo === 'logistica' ? [ordini, impostazioni]
         : [agenda, opportunita, ...trova, ...comuni, { k: 'richieste', nome: 'Richieste' }, { k: 'miezone', nome: 'Le mie zone' }, impostazioni];
-      const apri = (k: string) => { setOrdine(null); setTab(k); window.scrollTo(0, 0); };
-      // La logistica ha solo gli ordini: per lei la home sarebbe un tocco in più.
-      const conHome = profilo.ruolo !== 'logistica';
-      const scelta = T.find((v) => v.k === tab)?.k;
-      if (conHome && !scelta) return <Guscio home><Home voci={T} onApri={apri} /></Guscio>;
-      // Tutte le voci sempre in vista: su due righe quando sono tante, senza scorrere di lato.
-      const meta = Math.ceil(T.length / 2);
-      const righe = T.length > 5 ? [T.slice(0, meta), T.slice(meta)] : [T];
-      const corrente = scelta ?? T[0].k;
-      const apriOrdine = (id: number) => { setOrdine(id); setTab('ordini'); };
+      const apri = (k: string) => { punto.current = null; setOrdine(null); setTab(k); window.scrollTo(0, 0); };
+      // La logistica ha solo gli ordini: entra direttamente lì.
+      const scelta = T.find((v) => v.k === (tab ?? (profilo.ruolo === 'logistica' ? 'ordini' : '')));
+      if (!scelta) return <Guscio home><Home voci={T} onApri={apri} /></Guscio>;
+      const corrente = scelta.k;
+      const apriOrdine = (id: number) => { punto.current = window.scrollY; setOrdine(id); };
+      const sopra = ordine !== null && corrente !== 'ordini';
       return (
-        <Guscio onHome={conHome ? () => apri('') : undefined}>
-          <nav>
-            {righe.map((riga, i) => (
-              <div key={riga[0].k}>
-                {conHome && i === 0 && <button className="casa" aria-label="Home" onClick={() => apri('')}><Icona nome="home" /></button>}
-                {riga.map(({ k, nome, numero }) => (
-                  <button key={k} className={corrente === k ? 'on' : ''} onClick={() => apri(k)}>{numero ? `${nome} (${numero})` : nome}</button>
-                ))}
-              </div>
-            ))}
-          </nav>
-          {corrente === 'agenda' && <Agenda profilo={profilo} onOrdine={apriOrdine} onCambiata={contaAgenda} />}
-          {corrente === 'cruscotto' && <Cruscotto profilo={profilo} onOrdine={apriOrdine} />}
-          {corrente === 'opportunita' && <Opportunita profilo={profilo} haSub={stato.haSub} onOrdine={apriOrdine} />}
-          {corrente === 'trova' && <TrovaClienti profilo={profilo} config={stato.config} onConfig={() => carica(session)} />}
-          {corrente === 'ordini' && <Ordini profilo={profilo} config={stato.config} aperto={ordine} onApri={setOrdine} />}
-          {corrente === 'clienti' && <Clienti profilo={profilo} onOrdine={apriOrdine} />}
-          {corrente === 'prontuario' && <Prontuario admin={admin} />}
-          {corrente === 'vendite' && <Vendite profilo={profilo} onOrdine={apriOrdine} />}
-          {corrente === 'richieste' && <Richieste profilo={profilo} onDecisa={contaRichieste} onOrdine={apriOrdine} />}
-          {corrente === 'agenti' && <Agenti profilo={profilo} onProfilo={() => carica(session)} onOrdine={apriOrdine} />}
-          {corrente === 'zone' && <Zone />}
-          {corrente === 'miezone' && <LeMieZone profilo={profilo} />}
-          {corrente === 'account' && <Account profilo={profilo} onEsci={esci} onConfig={() => carica(session)} />}
+        <Guscio titolo={sopra ? 'Ordini' : scelta.nome} onIndietro={() => { if (!chiudiUltima()) apri(''); }} onHome={() => apri('')}>
+          {sopra && <Ordini profilo={profilo} config={stato.config} aperto={ordine} onApri={setOrdine} />}
+          <div hidden={sopra}>
+            {corrente === 'agenda' && <Agenda profilo={profilo} onOrdine={apriOrdine} onCambiata={contaAgenda} />}
+            {corrente === 'cruscotto' && <Cruscotto profilo={profilo} onOrdine={apriOrdine} />}
+            {corrente === 'opportunita' && <Opportunita profilo={profilo} haSub={stato.haSub} onOrdine={apriOrdine} />}
+            {corrente === 'trova' && <TrovaClienti profilo={profilo} config={stato.config} onConfig={() => carica(session)} />}
+            {corrente === 'ordini' && <Ordini profilo={profilo} config={stato.config} aperto={ordine} onApri={setOrdine} />}
+            {corrente === 'clienti' && <Clienti profilo={profilo} onOrdine={apriOrdine} />}
+            {corrente === 'prontuario' && <Prontuario admin={admin} />}
+            {corrente === 'vendite' && <Vendite profilo={profilo} onOrdine={apriOrdine} />}
+            {corrente === 'richieste' && <Richieste profilo={profilo} onDecisa={contaRichieste} onOrdine={apriOrdine} />}
+            {corrente === 'agenti' && <Agenti profilo={profilo} onProfilo={() => carica(session)} onOrdine={apriOrdine} />}
+            {corrente === 'zone' && <Zone />}
+            {corrente === 'miezone' && <LeMieZone profilo={profilo} />}
+            {corrente === 'account' && <Account profilo={profilo} onEsci={esci} onConfig={() => carica(session)} />}
+          </div>
         </Guscio>
       );
     }
   }
 }
 
-function Guscio({ accesso, home, onHome, children }: { accesso?: boolean; home?: boolean; onHome?: () => void; children: React.ReactNode }) {
+function Guscio({ accesso, home, titolo, onIndietro, onHome, children }: {
+  accesso?: boolean;
+  home?: boolean;
+  /** Nome della scheda aperta: la testata ha Indietro a sinistra e Home a destra. */
+  titolo?: string;
+  onIndietro?: () => void;
+  onHome?: () => void;
+  children: React.ReactNode;
+}) {
   const marchio = <img src={logo} alt="Artigianquality, laboratorio di mortadelle" />;
+  if (titolo) {
+    return (
+      <>
+        <header className="testata pagina">
+          <div className="w">
+            <button onClick={onIndietro}><Icona nome="indietro" />Indietro</button>
+            {marchio}
+            <button onClick={onHome}>Home<Icona nome="home" /></button>
+          </div>
+        </header>
+        <main className="w">
+          <h1 className="titolo">{titolo}</h1>
+          {children}
+        </main>
+      </>
+    );
+  }
   const testata = (
     <header className={accesso ? 'testata accesso' : 'testata'}>
       <div className="w">
-        {onHome ? <button className="marchio" title="Torna alla home" onClick={onHome}>{marchio}</button> : marchio}
+        {marchio}
         {!accesso && <h1>Rete commerciale</h1>}
       </div>
     </header>

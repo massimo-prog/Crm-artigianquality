@@ -1,6 +1,6 @@
 import { Icona } from '../lib/Icona';
 
-/** Una voce del menu: chiave, nome e, se c'è, quante cose aspettano. */
+/** Una scheda dell'app: chiave, nome e, se c'è, quante cose aspettano. */
 export type Voce = { k: string; nome: string; numero?: number };
 
 /** Prima schermata dopo l'accesso: tutte le schede come pulsanti grandi, impostazioni nella fascia in basso. */

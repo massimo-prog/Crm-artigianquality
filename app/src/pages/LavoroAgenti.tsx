@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { sb } from '../lib/supabase';
 import { testoErrore } from '../lib/errori';
 import { Msg } from '../lib/Msg';
+import { usaIndietro, usaRitorno } from '../lib/indietro';
 import { DatiCliente } from '../lib/DatiCliente';
 import { data, euro2, kg, kgAlMese, luogo, quanti } from '../lib/formato';
 import { inizio, SceltaPeriodo, type Periodo } from '../lib/SceltaPeriodo';
@@ -144,6 +145,8 @@ function DettaglioAgente({ a, periodo, scegliPeriodo, profilo, onOrdine, onCambi
   useEffect(() => {
     carica();
   }, [carica]);
+  usaIndietro(onIndietro);
+  usaRitorno(() => { carica(); onCambiato(); });
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
@@ -175,7 +178,6 @@ function DettaglioAgente({ a, periodo, scegliPeriodo, profilo, onOrdine, onCambi
   const pronto = elenco?.s === sezione ? elenco : null;
   return (
     <>
-      <button className="b sec" style={{ marginBottom: 10 }} onClick={onIndietro}>Tutti gli agenti</button>
       {scegliPeriodo}
       <div className="c">
         <b>{a.nome}</b>

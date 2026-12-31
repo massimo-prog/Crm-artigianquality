@@ -4,6 +4,7 @@ import { testoErrore } from '../lib/errori';
 import { inviaOrdine } from '../lib/funzioni';
 import { Fascetta } from '../lib/Linea';
 import { Msg } from '../lib/Msg';
+import { usaIndietro } from '../lib/indietro';
 import { dataOra, euro2, giorno, kg, luogo, nomeProdotto, oggi, perc } from '../lib/formato';
 import { imponibile, importo, importoScritto, numero } from '../lib/ordini';
 import { NOMI_STATO_ORDINE, type Config, type Messaggio, type Ordine, type Prodotto, type RigaOrdine, type Sede } from '../lib/tipi';
@@ -63,6 +64,8 @@ export function SchedaOrdine({ id, admin, logistica, mioId, config, prodotti, on
     carica();
   }, [carica]);
 
+  usaIndietro(() => onIndietro());
+
   /** Chiama una funzione del database e ricarica l'ordine. */
   async function esegui(fn: string, args: Record<string, unknown>, ok: string): Promise<boolean> {
     setAttesa(true);
@@ -73,8 +76,7 @@ export function SchedaOrdine({ id, admin, logistica, mioId, config, prodotti, on
     return !error;
   }
 
-  const indietro = <button className="b sec auto" style={{ marginBottom: 10 }} onClick={() => onIndietro()}>‹ Ordini</button>;
-  if (!o) return <>{indietro}<Msg m={msg} /><p className="m">Caricamento…</p></>;
+  if (!o) return <><Msg m={msg} /><p className="m">Caricamento…</p></>;
 
   const bozza = o.stato === 'bozza';
   /** Righe, consegna e note si possono cambiare. */
@@ -115,7 +117,6 @@ export function SchedaOrdine({ id, admin, logistica, mioId, config, prodotti, on
 
   return (
     <>
-      {indietro}
       <Msg m={msg} />
       <div className="c">
         <div className="row"><span className="tot">{o.ragione_sociale}</span><span className="chip">{riaperto ? 'Riaperto' : NOMI_STATO_ORDINE[o.stato]}</span></div>

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { sb } from '../lib/supabase';
 import { testoErrore } from '../lib/errori';
 import { Msg } from '../lib/Msg';
+import { usaRitorno } from '../lib/indietro';
 import { meseCorrente, SceltaMese } from '../lib/SceltaMese';
 import { data, euro2, giorno, nomeMese, perc } from '../lib/formato';
 import type { Messaggio, ProvvigioneAgente, RigaProvvigione, VariazioneFattura } from '../lib/tipi';
@@ -29,6 +30,8 @@ export function Provvigioni({ admin, onOrdine }: { admin: boolean; onOrdine: (id
   useEffect(() => {
     carica();
   }, [carica]);
+
+  usaRitorno(carica);
 
   const somma = (k: 'fatturato' | 'totale') => (righe ?? []).reduce((t, r) => t + Math.round(Number(r[k]) * 100), 0) / 100;
   return (

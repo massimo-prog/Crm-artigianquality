@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { sb } from '../lib/supabase';
 import { testoErrore } from '../lib/errori';
 import { Msg } from '../lib/Msg';
+import { usaRitorno } from '../lib/indietro';
 import { Chiama } from '../lib/Chiama';
 import { DatiCliente, Ritardo } from '../lib/DatiCliente';
 import { ModuloPasso, type BozzaPasso } from '../lib/ProssimoPasso';
@@ -69,6 +70,8 @@ export function Agenda({ profilo, onOrdine, onCambiata }: { profilo: Profilo; on
     document.addEventListener('visibilitychange', f);
     return () => document.removeEventListener('visibilitychange', f);
   }, [carica]);
+
+  usaRitorno(() => { carica(); onCambiata(); });
 
   async function esegui(fn: string, args: Record<string, unknown>, ok: string): Promise<boolean> {
     setAttesa(true);
