@@ -204,7 +204,7 @@ function NuovoAgente({ agenti, onCreato, onErrore }: { agenti: Profilo[]; onCrea
       <summary><b>Nuovo account</b></summary>
       <input placeholder="Nome e cognome" value={nome} onChange={(e) => setNome(e.target.value)} />
       <input type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
-      <label className="m">Password provvisoria (si potrà cambiare dal Profilo)</label>
+      <label className="m">Password provvisoria (si potrà cambiare da Impostazioni)</label>
       <div className="r">
         <input value={password} onChange={(e) => setPassword(e.target.value)} />
         <button type="button" className="b sec auto" style={{ marginBottom: 8 }} onClick={() => setPassword(passwordProvvisoria())}>Nuova</button>
