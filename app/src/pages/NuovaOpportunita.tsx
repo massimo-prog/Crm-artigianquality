@@ -84,7 +84,7 @@ export function NuovaOpportunita({ profilo, agenti, onCreata, rapida }: {
   return (
     <details className="c" open={aperto} onToggle={(e) => setAperto(e.currentTarget.open)}>
       <summary><b>{rapida ? 'Aggiungi un negozio trovato' : 'Nuova opportunità'}</b></summary>
-      {aperto && !rapida && <Dettatura key={giro} compila={compila} />}
+      {aperto && <Dettatura key={giro} compila={compila} soloLink={!!rapida} />}
       <CampiAttivita admin={admin} d={d} breve={!!rapida} cambia={(x) => { setScritti(modificati(x, d, scritti)); setDomanda(null); }} />
       <label className="m">
         A chi va
