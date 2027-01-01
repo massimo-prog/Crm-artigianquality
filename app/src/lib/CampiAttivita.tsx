@@ -46,7 +46,13 @@ export function CampiAttivita({ d, cambia, admin, breve = false }: {
         <input placeholder="Comune" {...campo('comune')} />
         <input placeholder="Prov." maxLength={2} autoCapitalize="characters" style={{ flex: '0 0 80px' }} {...campo('provincia')} />
       </div>
-      {breve ? <input type="tel" placeholder="Telefono" {...campo('telefono')} /> : (
+      {breve ? (
+        <>
+          <input type="tel" placeholder="Telefono" {...campo('telefono')} />
+          {d.email && <input type="email" placeholder="Email" {...campo('email')} />}
+          {d.partita_iva && <input placeholder="Partita IVA" inputMode="numeric" {...campo('partita_iva')} />}
+        </>
+      ) : (
         <>
           <input placeholder="Persona di riferimento" {...campo('referente')} />
           <div className="r">

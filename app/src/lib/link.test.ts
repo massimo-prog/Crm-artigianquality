@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import testo from '../dati/comuni.txt?raw';
 import { leggiComuni } from './comuni';
 import { leggiDettato } from './dettatura';
-import { leggiLink, trovaLink, unisciLink } from './linkMaps';
+import { leggiLink, leggiPosto, sistemaSito, trovaLink, unisciLink } from './link';
 
 const comuni = leggiComuni(testo, ['40100']);
 const categorie = ['bottega', 'enoteca', 'macelleria', 'salumeria', 'altro'];
@@ -12,7 +12,9 @@ describe('link di Google Maps', () => {
   test('trova il link nel testo', () => {
     expect(trovaLink('Bottega Ada\nhttps://maps.app.goo.gl/abc?g_st=ic telefono 051')).toBe('https://maps.app.goo.gl/abc?g_st=ic');
     expect(trovaLink('https://www.google.it/maps/place/Ada/@44.4,11.3')).toBe('https://www.google.it/maps/place/Ada/@44.4,11.3');
-    expect(trovaLink('https://esempio.it/maps/x')).toBeNull();
+    expect(trovaLink('guarda www.bottega-ada.it, chiuso il lunedì')).toBe('www.bottega-ada.it');
+    expect(trovaLink('https://ada.it/collections/natale?gclid=x_y')).toBe('https://ada.it/collections/natale?gclid=x_y');
+    expect(trovaLink('info@www.ada.it via Roma 12. Chiuso')).toBeNull();
   });
   test('nome e indirizzo di un posto condiviso da iPhone e iPad', () => {
     expect(leggiLink('https://maps.google.com?q=Gurme%27,+Via+Zaccherini+Alvisi,+16,+40138+Bologna+BO&ftid=0x1:0x2', comuni)).toEqual({
@@ -35,5 +37,14 @@ describe('link di Google Maps', () => {
     expect(accanto('telefono 0542 123456 referente Mario Rossi')).toMatchObject({ nome: 'Salumeria Ada', telefono: '0542 123456', referente: 'Mario Rossi' });
     expect(accanto('Salumeria Ada').note).toBeUndefined();
     expect(accanto('vuole provare la Simona')).toMatchObject({ nome: 'Salumeria Ada', note: 'Vuole Provare la Simona' });
+  });
+  test('un link della ricerca Google dà solo il nome', async () => {
+    expect(await leggiPosto('https://www.google.com/search?q=Gurme+Bologna&kgmid=/g/1', comuni)).toMatchObject({ dati: { nome: 'Gurme Bologna' }, avviso: expect.stringMatching(/solo il nome/) });
+  });
+  test('dati presi da un sito: comune e provincia come nell’elenco, e quello detto a voce vince', () => {
+    const { dati, avviso } = sistemaSito({ nome: 'Ada', comune: 'IMOLA', indirizzo: 'Via Roma 1', telefono: '0542 1', piuSedi: true }, 'ada.it', comuni);
+    expect(dati).toEqual({ nome: 'Ada', comune: 'Imola', provincia: 'BO', cap: '40026', indirizzo: 'Via Roma 1', telefono: '0542 1' });
+    expect(avviso).toMatch(/ada\.it.*più sedi/);
+    expect(unisciLink(dati, leggiDettato('telefono 333 1234567', comuni, categorie), categorie).dati).toMatchObject({ nome: 'Ada', telefono: '333 1234567' });
   });
 });
