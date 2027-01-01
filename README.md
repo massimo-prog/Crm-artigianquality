@@ -65,8 +65,11 @@ clienti, ordini e provvigioni sul fatturato emesso. Supabase (regione UE) + web 
   si controlla e poi si aggiunge. Ciò che non si riconosce va nelle note. La voce la trascrive il browser (di solito con i server di
   Google o Apple); dove non può, come nell'app aperta dalla schermata Home di iPhone e iPad, si usa il microfono della tastiera.
 - **Link di Google Maps** (01/01/2027): incollato in Nuova opportunità o in Trova clienti, compila nome, indirizzo, CAP, comune e
-  provincia, che sono scritti nell'indirizzo a cui il link rimanda (`api/link-maps.js`, funzione di Vercel; `lib/linkMaps.ts`).
+  provincia, che sono scritti nell'indirizzo a cui il link rimanda (`api/link-maps.js`, funzione di Vercel; `lib/link.ts`).
   La pagina di Google Maps non si legge: telefono, sito ed email nel link non ci sono e si scrivono a mano. Un posto alla volta.
+- **Sito del negozio** (01/01/2027): incollato nello stesso riquadro, dà anche telefono, email e partita IVA, se il sito li pubblica
+  (`api/link-sito.js`, al massimo tre pagine; raggiunge solo siti pubblici e restituisce solo i contatti). Da un link della ricerca
+  Google si ricava solo il nome. Social e portali (Facebook, Tripadvisor, Pagine Gialle…) non si leggono.
 - **Filtro per categoria** nell'elenco, comprese le categorie tolte ma ancora in uso.
 - **Volume stimato** in kg al mese (`volume_stimato_kg`), al posto del valore in euro (scelta del 23/12/2026).
 - **Vinta** crea il cliente (partita IVA obbligatoria) o aggiunge una sede a un cliente dello stesso agente.
